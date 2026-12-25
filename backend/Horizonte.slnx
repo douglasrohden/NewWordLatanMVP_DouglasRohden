@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Horizonte.Api/Horizonte.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Horizonte.IntegrationTests/Horizonte.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

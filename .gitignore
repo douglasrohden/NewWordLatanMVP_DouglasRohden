@@ -1,0 +1,17 @@
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+
+# Frontend
+node_modules/
+dist/
+
+# Editors and local files
+.vs/
+.vscode/
+.idea/
+.DS_Store
+*.log
+.env
