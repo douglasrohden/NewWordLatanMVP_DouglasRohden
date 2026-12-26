@@ -33,24 +33,30 @@ export default function TimelinePage() {
               </label>
             </div>
             <div className="table-scroll">
-              <table>
+              <table className="stack">
                 <thead>
                   <tr>
                     <th>Fecha</th>
                     <th className="number">Ingresos</th>
                     <th className="number">Pagos</th>
                     <th className="number">Saldo</th>
-                    <th />
                   </tr>
                 </thead>
                 <tbody>
                   {days.map((day) => (
                     <tr key={day.date}>
-                      <td>{formatDate(day.date)}</td>
-                      <td className="number">{day.income > 0 ? `+${money(day.income)}` : '—'}</td>
-                      <td className="number">{day.payments > 0 ? `−${money(day.payments)}` : '—'}</td>
-                      <td className="number strong">{money(day.balance)}</td>
-                      <td>{day.balance < 0 ? <Chip kind="critical">⚠ En negativo</Chip> : null}</td>
+                      {/* the warning sits next to the date; on a phone the two are the title of the row */}
+                      <td className="row-title">
+                        {formatDate(day.date)} {day.balance < 0 ? <Chip kind="critical">⚠ En negativo</Chip> : null}
+                      </td>
+                      {/* "blank": on a phone a cell with only a dash is left out */}
+                      <td className={day.income > 0 ? 'number' : 'number blank'} data-label="Ingresos">
+                        {day.income > 0 ? `+${money(day.income)}` : '—'}
+                      </td>
+                      <td className={day.payments > 0 ? 'number' : 'number blank'} data-label="Pagos">
+                        {day.payments > 0 ? `−${money(day.payments)}` : '—'}
+                      </td>
+                      <td className="number strong row-amount">{money(day.balance)}</td>
                     </tr>
                   ))}
                 </tbody>

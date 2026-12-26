@@ -146,7 +146,7 @@ export default function PaymentsPage() {
           ) : (
             <>
               <div className="table-scroll">
-                <table className="payments">
+                <table className="stack sortable">
                   <thead>
                     <tr>
                       <SortHeader label="Descripción" column="description" query={query} onSort={sortBy} />
@@ -161,12 +161,12 @@ export default function PaymentsPage() {
                   <tbody>
                     {payments.data.items.map((payment) => (
                       <tr key={payment.id} className={open === payment.id ? 'selected' : undefined}>
-                        <td>
+                        <td className="row-title">
                           {payment.description}
-                          {/* On a phone the secondary columns are hidden, and this line replaces them */}
-                          <span className="phone-only muted">
+                          {/* Where the secondary columns do not fit they are hidden, and this line replaces them */}
+                          <span className="narrow-only muted">
                             {payment.categoryName} · {formatDate(payment.firstDueDate)} · {payment.paidInstallments} de{' '}
-                            {payment.installmentCount} pagadas
+                            {payment.installmentCount} pagadas · {priorityLabels[payment.priority]}
                           </span>
                         </td>
                         <td className="secondary">{payment.categoryName}</td>
@@ -175,7 +175,7 @@ export default function PaymentsPage() {
                           {payment.paidInstallments} de {payment.installmentCount}
                         </td>
                         <td className="secondary">{priorityLabels[payment.priority]}</td>
-                        <td className="number">{money(payment.totalAmount)}</td>
+                        <td className="number row-amount">{money(payment.totalAmount)}</td>
                         <td className="actions">
                           <button type="button" className="button secondary small" onClick={() => setOpen(payment.id)}>
                             Abrir
@@ -215,7 +215,7 @@ type SortHeaderProps = {
   query: ListQuery
   onSort: (column: SortBy) => void
   numeric?: boolean
-  secondary?: boolean // hidden on a phone
+  secondary?: boolean // its column is hidden where the table does not fit
 }
 
 // A column title that sorts the list when clicked: first ascending, then descending.

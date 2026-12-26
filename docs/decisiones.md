@@ -166,3 +166,13 @@ Una revisión independiente del código y pruebas contra la aplicación en march
 | **Las pestañas siguen el inicio y el cierre de sesión** | Comparten la sesión guardada: una pestaña no puede mostrar datos de una persona y actuar como otra. | Una sesión por pestaña: habría que volver a entrar en cada una. |
 | **El formulario de saldo envía `previousBalance`** | Si otra pestaña ya descontó una cuota, la API devuelve 409 y la web ofrece recargar. El token de concurrencia de EF Core protege el intervalo entre la lectura en el servidor y la escritura. El campo es opcional para clientes anteriores. | Confiar solo en el token de EF Core dejaba sin proteger el tiempo que el formulario estuvo abierto antes de enviar la petición. |
 | **El estado de la base usa el mismo formato de error** | `/api/health` responde `{"status":"Healthy"}` cuando funciona y devuelve 503 con `ProblemDetails` cuando falla la base. | La respuesta de error predeterminada era texto plano. |
+
+## Adaptación a cada pantalla
+
+Una revisión del diseño en ventanas de 320 a 1920 px de ancho: el contenido quedaba pegado a la izquierda en un monitor ancho, y algunas tablas no cabían en un teléfono ni en una ventana mediana con el menú al lado.
+
+| Decisión | Por qué | Alternativa descartada |
+| --- | --- | --- |
+| **El contenido pregunta cuánto espacio tiene su área, no cuánto mide la ventana** (*container queries*) | Con el menú al lado, una ventana de 1100 px deja el mismo espacio que una tableta. La ventana solo decide una cosa: si el menú va al lado o, con menos de 960 px, detrás del botón **Menú**. | Solo *media queries* por ancho de ventana: cada regla tendría que descontar el menú a mano. |
+| **Donde una tabla no cabe, cede columnas; en un teléfono, cada fila pasa a ser un bloque** | Es la misma tabla con otro CSS: los mismos datos y botones, sin dibujar la lista dos veces y sin desplazarla de lado. Las columnas que ceden se resumen en una línea bajo el texto principal, y los títulos para ordenar pasan a ser botones. | Dejar que la tabla se desplace de lado: el monto y los botones quedan fuera de la vista. |
+| **El gráfico se dibuja al ancho real de su caja** (`ResizeObserver`) | Las letras conservan su tamaño en un teléfono y no hay que desplazarlo. El cursor, un toque o las flechas del teclado muestran cada día. | Un dibujo de ancho fijo: o se encoge hasta que no se lee, o se desplaza y esconde una parte. |

@@ -53,7 +53,7 @@ export default function CategoriesPage() {
             <h2>Categorías existentes</h2>
             {deleteError ? <Note kind="error">{deleteError}</Note> : null}
             <div className="table-scroll">
-              <table>
+              <table className="stack">
                 <thead>
                   <tr>
                     <th>Nombre</th>
@@ -64,8 +64,8 @@ export default function CategoriesPage() {
                 <tbody>
                   {categories.map((category) => (
                     <tr key={category.id}>
-                      <td>{category.name}</td>
-                      <td>{category.type === 'Ingreso' ? 'Ingresos' : 'Pagos'}</td>
+                      <td className="row-title">{category.name}</td>
+                      <td data-label="Se usa en">{category.type === 'Ingreso' ? 'Ingresos' : 'Pagos'}</td>
                       <td className="actions">
                         <button type="button" className="button secondary small" onClick={() => setEditing(category)}>
                           Renombrar

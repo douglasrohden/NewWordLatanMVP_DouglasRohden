@@ -62,10 +62,21 @@ export default function PanelPage() {
             <StatTile label="Saldo proyectado a 90 días" until={forecast.days[89].date} value={forecast.balanceIn90Days} today={forecast.currentBalance} />
           </section>
 
-          <section className="card">
-            <h2>Alertas de riesgo</h2>
-            <RiskList weeks={forecast.riskWeeks} />
-          </section>
+          {/* On a wide screen these two share a row: the chart at the left and the alerts beside it (index.css, .split) */}
+          <div className="split">
+            <section className="card">
+              <h2>Alertas de riesgo</h2>
+              <RiskList weeks={forecast.riskWeeks} />
+            </section>
+
+            <section className="card">
+              <h2>Saldo proyectado día a día</h2>
+              <BalanceChart series={[{ name: 'Saldo proyectado', color: 'var(--series-1)', days: forecast.days }]} riskWeeks={forecast.riskWeeks} />
+              <p>
+                <Link to="/linea-de-tiempo">Ver la tabla con los 90 días</Link>
+              </p>
+            </section>
+          </div>
 
           <section className="card">
             <h2>Próximos pagos</h2>
@@ -77,7 +88,8 @@ export default function PanelPage() {
               <p className="empty">No tienes pagos pendientes en los próximos 30 días.</p>
             ) : (
               <div className="table-scroll">
-                <table>
+                {/* "stack": on a phone each row is drawn as a small block (index.css) */}
+                <table className="stack">
                   <thead>
                     <tr>
                       <th>Vence</th>
@@ -89,17 +101,17 @@ export default function PanelPage() {
                   <tbody>
                     {forecast.upcomingPayments.map((payment) => (
                       <tr key={`${payment.commitmentId}-${payment.number}`}>
-                        <td>
+                        <td data-label="Vence">
                           {formatDate(payment.dueDate)} {payment.dueDate < today ? <Chip kind="critical">⚠ Vencida</Chip> : null}
                         </td>
-                        <td>
+                        <td className="row-title">
                           {payment.description}
                           <span className="muted">
                             {' '}
                             · cuota {payment.number} de {payment.installmentCount}
                           </span>
                         </td>
-                        <td className="number">{money(payment.amount)}</td>
+                        <td className="number row-amount">{money(payment.amount)}</td>
                         <td className="actions">
                           <button type="button" className="button secondary small" disabled={busy} onClick={() => pay(payment)}>
                             Marcar como pagada
@@ -111,14 +123,6 @@ export default function PanelPage() {
                 </table>
               </div>
             )}
-          </section>
-
-          <section className="card">
-            <h2>Saldo proyectado día a día</h2>
-            <BalanceChart series={[{ name: 'Saldo proyectado', color: 'var(--series-1)', days: forecast.days }]} riskWeeks={forecast.riskWeeks} />
-            <p>
-              <Link to="/linea-de-tiempo">Ver la tabla con los 90 días</Link>
-            </p>
           </section>
         </>
       ) : null}
@@ -132,10 +136,20 @@ function StatTile({ label, until, value, today }: { label: string; until: string
   return (
     <div className="card tile">
       <p className="tile-label">{label}</p>
-      <p className="muted">al {formatDate(until)}</p>
+      <p className="tile-date muted">al {formatDate(until)}</p>
       <p className="tile-value">{money(value)}</p>
-      <p className="muted">
-        {change === 0 ? 'Igual que hoy' : `${change > 0 ? '↑' : '↓'} ${money(Math.abs(change))} ${change > 0 ? 'más' : 'menos'} que hoy`}
+      <p className="tile-change muted">
+        {change === 0 ? (
+          'Igual que hoy'
+        ) : (
+          <>
+            {/* The arrow has a color; "más" or "menos" says the same in words */}
+            <span className={change > 0 ? 'trend up' : 'trend down'} aria-hidden="true">
+              {change > 0 ? '↑' : '↓'}
+            </span>{' '}
+            {money(Math.abs(change))} {change > 0 ? 'más' : 'menos'} que hoy
+          </>
+        )}
       </p>
       {value < 0 ? <Chip kind="critical">⚠ En negativo</Chip> : null}
     </div>

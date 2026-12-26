@@ -60,13 +60,13 @@ export default function IncomesPage() {
               <p className="empty">Todavía no registraste ingresos.</p>
             ) : (
               <div className="table-scroll">
-                <table>
+                <table className="stack">
                   <thead>
                     <tr>
                       <th>Descripción</th>
-                      <th>Categoría</th>
-                      <th>Fecha</th>
-                      <th>Se repite</th>
+                      <th className="secondary">Categoría</th>
+                      <th className="secondary">Fecha</th>
+                      <th className="secondary">Se repite</th>
                       <th className="number">Monto</th>
                       <th />
                     </tr>
@@ -74,11 +74,17 @@ export default function IncomesPage() {
                   <tbody>
                     {incomes.data.map((income) => (
                       <tr key={income.id}>
-                        <td>{income.description}</td>
-                        <td>{income.categoryName ?? <span className="muted">Sin categoría</span>}</td>
-                        <td>{formatDate(income.date)}</td>
-                        <td>{recurrenceLabels[income.recurrence]}</td>
-                        <td className="number">{money(income.amount)}</td>
+                        <td className="row-title">
+                          {income.description}
+                          {/* Where the secondary columns do not fit they are hidden, and this line replaces them */}
+                          <span className="narrow-only muted">
+                            {income.categoryName ?? 'Sin categoría'} · {formatDate(income.date)} · {recurrenceLabels[income.recurrence]}
+                          </span>
+                        </td>
+                        <td className="secondary">{income.categoryName ?? <span className="muted">Sin categoría</span>}</td>
+                        <td className="secondary">{formatDate(income.date)}</td>
+                        <td className="secondary">{recurrenceLabels[income.recurrence]}</td>
+                        <td className="number row-amount">{money(income.amount)}</td>
                         <td className="actions">
                           <button type="button" className="button secondary small" onClick={() => setEditing(income)}>
                             Editar

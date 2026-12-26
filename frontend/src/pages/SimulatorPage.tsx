@@ -104,6 +104,7 @@ export default function SimulatorPage() {
 function SimulationResult({ result }: { result: Simulation }) {
   const { current, simulated } = result
   const newRiskWeeks = simulated.riskWeeks.length - current.riskWeeks.length
+  const weeksDifference = newRiskWeeks === 0 ? '—' : `${newRiskWeeks > 0 ? '+' : '−'}${Math.abs(newRiskWeeks)}`
 
   const rows = [
     { label: 'Monto seguro de hoy', now: current.safeToSpendToday, then: simulated.safeToSpendToday },
@@ -133,44 +134,57 @@ function SimulationResult({ result }: { result: Simulation }) {
                 <th />
                 <th className="number">Plan actual</th>
                 <th className="number">Con la simulación</th>
-                <th className="number">Diferencia</th>
+                <th className="number phone-hidden">Diferencia</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
-                <tr key={row.label}>
-                  <td>{row.label}</td>
-                  <td className="number">{money(row.now)}</td>
-                  <td className="number strong">{money(row.then)}</td>
-                  <td className="number">{row.then === row.now ? '—' : `${row.then > row.now ? '+' : ''}${money(row.then - row.now)}`}</td>
-                </tr>
-              ))}
+              {/* A phone has no room for the last column: there it is hidden and the difference goes under the simulated amount */}
+              {rows.map((row) => {
+                const difference = row.then === row.now ? '—' : `${row.then > row.now ? '+' : ''}${money(row.then - row.now)}`
+                return (
+                  <tr key={row.label}>
+                    <td>{row.label}</td>
+                    <td className="number">{money(row.now)}</td>
+                    <td className="number strong">
+                      {money(row.then)}
+                      <span className="phone-only muted">{difference}</span>
+                    </td>
+                    <td className="number phone-hidden">{difference}</td>
+                  </tr>
+                )
+              })}
               <tr>
                 <td>Semanas en riesgo</td>
                 <td className="number">{current.riskWeeks.length}</td>
-                <td className="number strong">{simulated.riskWeeks.length}</td>
-                <td className="number">{newRiskWeeks === 0 ? '—' : `${newRiskWeeks > 0 ? '+' : '−'}${Math.abs(newRiskWeeks)}`}</td>
+                <td className="number strong">
+                  {simulated.riskWeeks.length}
+                  <span className="phone-only muted">{weeksDifference}</span>
+                </td>
+                <td className="number phone-hidden">{weeksDifference}</td>
               </tr>
             </tbody>
           </table>
         </div>
       </section>
 
-      <section className="card">
-        <h2>Saldo proyectado: plan actual y simulación</h2>
-        <BalanceChart
-          series={[
-            { name: 'Plan actual', color: 'var(--series-1)', days: current.days },
-            { name: 'Con la simulación', color: 'var(--series-2)', days: simulated.days },
-          ]}
-          riskWeeks={simulated.riskWeeks}
-        />
-      </section>
+      {/* As on the panel: on a wide screen the chart takes the left and the weeks at risk go beside it */}
+      <div className="split">
+        <section className="card">
+          <h2>Semanas en riesgo con la simulación</h2>
+          <RiskList weeks={simulated.riskWeeks} />
+        </section>
 
-      <section className="card">
-        <h2>Semanas en riesgo con la simulación</h2>
-        <RiskList weeks={simulated.riskWeeks} />
-      </section>
+        <section className="card">
+          <h2>Saldo proyectado: plan actual y simulación</h2>
+          <BalanceChart
+            series={[
+              { name: 'Plan actual', color: 'var(--series-1)', days: current.days },
+              { name: 'Con la simulación', color: 'var(--series-2)', days: simulated.days },
+            ]}
+            riskWeeks={simulated.riskWeeks}
+          />
+        </section>
+      </div>
     </>
   )
 }

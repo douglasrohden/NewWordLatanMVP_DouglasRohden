@@ -36,7 +36,7 @@ export default function UsersPage() {
           <h2>Cuentas</h2>
           {actionError ? <Note kind="error">{actionError}</Note> : null}
           <div className="table-scroll">
-            <table>
+            <table className="stack">
               <thead>
                 <tr>
                   <th>Correo</th>
@@ -48,9 +48,9 @@ export default function UsersPage() {
               <tbody>
                 {users.map((user) => (
                   <tr key={user.id}>
-                    <td>{user.email}</td>
-                    <td>{user.role === 'Admin' ? 'Administrador' : 'Usuario'}</td>
-                    <td>{user.isActive ? <Chip kind="good">✓ Activo</Chip> : <Chip kind="neutral">Desactivado</Chip>}</td>
+                    <td className="row-title">{user.email}</td>
+                    <td data-label="Rol">{user.role === 'Admin' ? 'Administrador' : 'Usuario'}</td>
+                    <td data-label="Estado">{user.isActive ? <Chip kind="good">✓ Activo</Chip> : <Chip kind="neutral">Desactivado</Chip>}</td>
                     <td className="actions">
                       {user.email === me.email ? (
                         <span className="muted">Tu cuenta</span>

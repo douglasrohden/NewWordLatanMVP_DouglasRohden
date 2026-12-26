@@ -1,4 +1,10 @@
-/* Horizonte: a deep blue sky, warm paper and the sun coming up over the horizon. */
+/* Horizonte: a deep blue sky, warm paper and the sun coming up over the horizon.
+
+   How the layout adapts:
+   - The window decides the frame: below 60rem the side menu becomes a top bar with a panel that slides in.
+   - The page area decides everything inside it (cards, tables, forms), with container queries.
+     A window of 1100px with the menu at the side leaves the same room as a tablet, so the cards
+     must ask how wide their own area is, not how wide the window is. */
 
 :root {
   color-scheme: light;
@@ -15,6 +21,7 @@
   --brand-hover: #0f4a96;
   --brand-wash: #eaf1fb;
   --sky-top: #06193a;
+  --sky-low: #1b64be;
   --sun: #f2a600;
 
   /* Status colors always come with an icon and a text, never alone. */
@@ -36,12 +43,21 @@
 
   --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
   --font-ui: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --sidebar-width: 16rem;
+  --topbar-height: 3.5rem;
+  --radius: 16px;
+  --shadow: 0 1px 2px rgba(25, 25, 25, 0.04), 0 16px 30px -24px rgba(14, 61, 126, 0.4);
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%; /* a phone turned sideways keeps the size of the text */
 }
 
 body {
@@ -56,7 +72,7 @@ body {
 h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 2.25rem;
+  font-size: clamp(1.85rem, 1.5rem + 1.6vw, 2.35rem);
   font-weight: 560;
   line-height: 1.1;
   letter-spacing: -0.015em;
@@ -64,8 +80,11 @@ h1 {
 
 h2 {
   margin: 0 0 0.75rem;
-  font-size: 1.05rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 560;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
 }
 
 h3 {
@@ -108,10 +127,21 @@ a {
   color: var(--ink-soft);
 }
 
+.icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .splash {
   display: grid;
   place-items: center;
-  min-height: 100vh;
+  min-height: 100dvh; /* "dvh": on a phone, the part of the screen that is really visible, without the address bar */
   margin: 0;
   color: var(--ink-soft);
 }
@@ -121,43 +151,10 @@ a {
   text-align: center;
 }
 
-/* ---------- Frame: side menu and page area ---------- */
+/* ---------- Frame: menu and page area ---------- */
 
 .shell {
-  display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr);
-  min-height: 100vh;
-  background: linear-gradient(90deg, #1b64be 15rem, var(--paper) 15rem); /* the menu color goes down the whole page */
-}
-
-.sidebar {
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  padding: 1.5rem 1rem;
-  overflow: hidden;
-  color: #fff;
-  background: linear-gradient(180deg, var(--sky-top) 0%, var(--brand) 78%, #1b64be 100%);
-}
-
-/* The sun, just showing above the bottom edge of the menu. */
-.sidebar::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -8.25rem;
-  width: 10rem;
-  height: 10rem;
-  border-radius: 50%;
-  background: radial-gradient(circle, #ffd36b 0%, var(--sun) 55%, rgba(242, 166, 0, 0) 72%);
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-.sidebar :focus-visible {
-  outline-color: #fff;
+  min-height: 100dvh;
 }
 
 .brand {
@@ -171,24 +168,50 @@ a {
 }
 
 .logo {
+  flex: none;
   width: 2rem;
   height: 2rem;
+}
+
+.topbar,
+.backdrop {
+  display: none; /* they only exist on a narrow screen, see below */
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem 1rem 1.25rem;
+  overflow: hidden auto; /* a short window scrolls the menu instead of cutting it */
+  color: #fff;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--brand) 70%, var(--sky-low) 100%);
+}
+
+.sidebar :focus-visible,
+.topbar :focus-visible {
+  outline-color: #fff;
 }
 
 .sidebar nav {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.2rem;
   margin-top: 2rem;
+  padding-bottom: 5rem; /* the sun below needs sky above it */
 }
 
 .sidebar nav a {
-  padding: 0.5rem 0.75rem;
-  border-left: 3px solid transparent;
-  border-radius: 0 8px 8px 0;
-  color: rgba(255, 255, 255, 0.78);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  color: rgba(255, 255, 255, 0.8);
   font-weight: 500;
   text-decoration: none;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 
 .sidebar nav a:hover {
@@ -199,8 +222,12 @@ a {
 /* react-router adds the "active" class to the link of the current page. */
 .sidebar nav a.active {
   color: #fff;
-  background: rgba(255, 255, 255, 0.12);
-  border-left-color: var(--sun);
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 3px 0 0 var(--sun);
+}
+
+.sidebar nav a.active .icon {
+  color: var(--sun);
 }
 
 .nav-heading {
@@ -209,19 +236,51 @@ a {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.75);
 }
 
+/* The account sits under the horizon: a line with the sun half risen above it, like the logo. */
 .account {
-  position: relative; /* stays above the sun */
-  z-index: 1;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 0.7rem;
   margin-top: auto;
-  padding-bottom: 1.25rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.32);
   font-size: 0.85rem;
+}
+
+.account::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: 5rem;
+  height: 2.5rem;
+  border-radius: 5rem 5rem 0 0;
+  background: radial-gradient(circle at 50% 100%, #ffe08f 0%, var(--sun) 62%, #e78b12 100%);
+  box-shadow: 0 0 3.5rem 1rem rgba(242, 166, 0, 0.4);
+  clip-path: inset(-6rem -8rem 0 -8rem); /* the glow stops at the horizon */
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 
 .account p {
   margin: 0;
+}
+
+.avatar {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: rgba(6, 25, 58, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  font-weight: 600;
 }
 
 .account-email {
@@ -230,20 +289,26 @@ a {
 }
 
 .account-role {
-  color: rgba(255, 255, 255, 0.65);
+  color: rgba(255, 255, 255, 0.85); /* the sky is lighter down here, so the text is too */
 }
 
 .account .button {
-  margin-top: 0.6rem;
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: 0.8rem;
 }
 
 .content {
-  padding: 2.5rem clamp(1rem, 4vw, 3rem) 4rem;
+  container: page / inline-size; /* what is inside asks this box, not the window, how much room there is */
+  min-width: 0;
+  padding: clamp(1.25rem, 4vw, 2.5rem) clamp(0.9rem, 4vw, 3rem) 4rem;
   background: linear-gradient(180deg, #fbf1dc 0, var(--paper) 16rem); /* morning light at the top */
 }
 
+/* One column, centered: on a very wide screen the page does not stick to the menu. */
 .content > * {
-  max-width: 66rem;
+  max-width: 75rem;
+  margin-inline: auto;
   animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
@@ -275,18 +340,139 @@ a {
 }
 
 .page-header p {
+  max-width: 46rem;
   margin: 0.4rem 0 0;
   font-size: 1.05rem;
   color: var(--ink-soft);
 }
 
+/* A wide window: the menu is a column at the side and stays in place while the page scrolls. */
+@media (width >= 60rem) {
+  .shell {
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    /* the menu color goes down the whole page */
+    background: linear-gradient(90deg, var(--sky-low) var(--sidebar-width), var(--paper) var(--sidebar-width));
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+  }
+}
+
+/* A narrow window: a bar at the top, and the menu slides in from the left when asked for. */
+@media (width < 60rem) {
+  /* What the browser brings into view (a field that takes the focus) must not stop under the top bar. */
+  html {
+    scroll-padding-top: calc(var(--topbar-height) + 1rem);
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    height: var(--topbar-height);
+    padding: 0 0.6rem 0 1rem;
+    color: #fff;
+    background: linear-gradient(90deg, var(--sky-top), var(--brand));
+  }
+
+  .topbar .brand {
+    font-size: 1.35rem;
+  }
+
+  .topbar .logo {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.5rem;
+    padding: 0.35rem 0.9rem 0.35rem 0.7rem;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 999px;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: var(--topbar-height);
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    width: min(19rem, 86vw);
+    padding-top: 0.5rem;
+    visibility: hidden; /* also takes the links out of the keyboard order while the menu is closed */
+    transform: translateX(-100%);
+    transition:
+      transform 0.25s ease,
+      visibility 0.25s;
+  }
+
+  .menu-open .sidebar {
+    visibility: visible;
+    transform: none;
+    box-shadow: 1rem 0 3rem rgba(6, 25, 58, 0.35);
+  }
+
+  .sidebar .brand {
+    display: none; /* the top bar already shows it */
+  }
+
+  .sidebar nav {
+    margin-top: 0.5rem;
+  }
+
+  .sidebar nav a {
+    padding-block: 0.8rem; /* easier to hit with a finger */
+  }
+
+  /* Darkens the page behind the open menu; a tap on it closes the menu. */
+  .backdrop {
+    position: fixed;
+    inset: var(--topbar-height) 0 0;
+    z-index: 10;
+    display: block;
+    visibility: hidden;
+    background: rgba(6, 25, 58, 0.5);
+    opacity: 0;
+    transition:
+      opacity 0.25s,
+      visibility 0.25s;
+  }
+
+  .menu-open .backdrop {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  body:has(.menu-open) {
+    overflow: hidden; /* the page behind does not scroll while the menu is open */
+  }
+}
+
 /* ---------- Cards ---------- */
 
 .card {
-  padding: 1.25rem 1.5rem;
+  padding: 1.35rem 1.5rem;
   background: var(--surface);
   border: 1px solid var(--hairline);
-  border-radius: 14px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
 .card > :last-child {
@@ -306,50 +492,118 @@ a {
   margin: 0;
 }
 
+/* The first thing on the panel: the same dawn sky as the menu and the login page. */
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   align-items: center;
   gap: 2rem;
-  padding: 1.75rem 2rem;
+  position: relative;
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  overflow: hidden;
+  border: 0;
+  color: #fff;
   background:
-    radial-gradient(40rem 12rem at 88% 125%, rgba(242, 166, 0, 0.2), rgba(242, 166, 0, 0) 65%),
-    var(--surface);
+    radial-gradient(42rem 22rem at 100% 0%, rgba(72, 143, 226, 0.45), rgba(72, 143, 226, 0) 70%),
+    linear-gradient(135deg, var(--sky-top) 0%, var(--brand) 62%, var(--sky-low) 100%);
 }
 
-/* The one big number of the panel. Same typeface as the rest, so it reads as data and not as decoration. */
-.hero-figure {
-  margin: 0.25rem 0 0.5rem;
-  font-size: 3.5rem;
-  font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+/* Rings of light around a sun that is still below the lower right corner. They fade with the distance. */
+.hero::before {
+  --sun-at: calc(100% - 9rem) calc(100% + 9rem);
+
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-radial-gradient(circle at var(--sun-at), rgba(255, 201, 92, 0.36) 0 1.5px, rgba(255, 201, 92, 0) 1.5px 2.75rem);
+  mask-image: radial-gradient(circle at var(--sun-at), #000 9rem, transparent 26rem);
+  pointer-events: none;
+}
+
+.hero > * {
+  position: relative; /* above the rings */
+  container-type: inline-size; /* the big figure below is sized by the room its own column has */
+}
+
+.hero :focus-visible {
+  outline-color: #fff;
+}
+
+.hero .eyebrow {
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .hero .muted {
   max-width: 34rem;
   margin: 0;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* The one big number of the panel. Same typeface as the rest, so it reads as data and not as decoration.
+   Its size follows the width of its column, so a long amount (millions, in some currencies) still fits. */
+.hero-figure {
+  margin: 0.25rem 0 0.5rem;
+  font-size: clamp(2.25rem, 13cqi, 4rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
 }
 
 .hero-warning {
   max-width: 34rem;
-  margin: 0.6rem 0 0;
+  margin: 0.9rem 0 0;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid rgba(255, 201, 92, 0.75);
+  border-radius: 12px;
+  background: rgba(6, 25, 58, 0.45);
   font-weight: 500;
 }
 
 .balance {
   padding-left: 2rem;
-  border-left: 1px solid var(--hairline);
+  border-left: 1px solid rgba(255, 255, 255, 0.25);
 }
 
 .balance-figure {
   margin: 0.15rem 0 0.6rem;
-  font-size: 1.6rem;
+  font-size: clamp(1.3rem, 13cqi, 1.6rem);
   font-weight: 600;
 }
 
 .balance .field {
   margin-bottom: 0.6rem;
+}
+
+.balance .muted {
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+}
+
+/* Buttons and errors on the dark card. */
+.hero .button {
+  border-color: #fff;
+  background: #fff;
+  color: var(--brand);
+}
+
+.hero .button:hover:not(:disabled) {
+  background: var(--brand-wash);
+}
+
+.hero .button.secondary {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(14, 61, 126, 0.7);
+  color: #fff;
+}
+
+.hero .button.secondary:hover:not(:disabled) {
+  border-color: #fff;
+  background: var(--brand-hover);
+}
+
+.hero .field-error::before {
+  color: #ffb3b3;
 }
 
 .tiles {
@@ -358,27 +612,57 @@ a {
   gap: 1rem;
 }
 
+.tile {
+  container-type: inline-size;
+}
+
 .tile p {
   margin: 0;
 }
 
 .tile-label {
   font-size: 0.85rem;
+  font-weight: 500;
   color: var(--ink-soft);
 }
 
+.tile-date,
+.tile-change {
+  font-size: 0.85rem;
+}
+
 .tile-value {
-  margin: 0.2rem 0 !important;
-  font-size: 1.6rem;
+  margin: 0.3rem 0 0.1rem !important;
+  font-size: clamp(1.15rem, 14cqi, 1.6rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* The arrow of "más/menos que hoy": the words next to it say the same, so the color is never alone. */
+.trend {
   font-weight: 600;
 }
 
-.tile .muted {
-  font-size: 0.85rem;
+.trend.up {
+  color: var(--good);
+}
+
+.trend.down {
+  color: var(--critical);
 }
 
 .tile .chip {
   margin-top: 0.5rem;
+}
+
+/* Two cards that share a row when there is room: the main one and a narrower one beside it. */
+.split {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.split > * {
+  min-width: 0;
 }
 
 /* ---------- Tables ---------- */
@@ -456,17 +740,26 @@ td.actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem;
   margin-top: 1rem;
   font-size: 0.9rem;
+  text-align: center;
   color: var(--ink-soft);
+}
+
+/* A line that stands in for the columns that are hidden where they do not fit (see "Less room" below). */
+.narrow-only,
+.phone-only {
+  display: none;
+  font-size: 0.82rem;
+  font-weight: 400;
 }
 
 /* ---------- Forms ---------- */
 
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
   gap: 1rem 1.25rem;
   margin-bottom: 1rem;
 }
@@ -487,17 +780,20 @@ input,
 select {
   width: 100%;
   min-width: 0;
+  min-height: 2.6rem;
   padding: 0.55rem 0.7rem;
   border: 1px solid var(--field-border);
-  border-radius: 8px;
+  border-radius: 10px;
   background: #fff;
   color: var(--ink);
   font: inherit;
 }
 
 input[type='checkbox'] {
-  width: 1.05rem;
-  height: 1.05rem;
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  min-height: 0;
   padding: 0;
   accent-color: var(--brand);
 }
@@ -549,25 +845,29 @@ select:disabled {
 }
 
 .filters .field {
-  flex: 1 1 11rem;
+  flex: 1 1 10rem;
 }
 
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.6rem 1.1rem;
+  min-height: 2.6rem;
+  padding: 0.5rem 1.15rem;
   border: 1px solid var(--brand);
   border-radius: 999px;
   background: var(--brand);
   color: #fff;
   font: inherit;
   font-weight: 600;
+  line-height: 1.2;
   cursor: pointer;
-  transition: background 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
 }
 
-.button:hover {
+.button:hover:not(:disabled) {
   background: var(--brand-hover);
 }
 
@@ -593,24 +893,26 @@ select:disabled {
   color: var(--ink-soft);
 }
 
-.button.quiet:hover {
+.button.quiet:hover:not(:disabled) {
   background: var(--hairline-soft);
   color: var(--ink);
 }
 
 .button.small {
+  min-height: 2rem;
   padding: 0.3rem 0.8rem;
   font-size: 0.85rem;
 }
 
 .button.on-dark {
+  min-height: 2rem;
+  padding: 0.3rem 0.9rem;
   border-color: rgba(255, 255, 255, 0.4);
   background: transparent;
-  padding: 0.3rem 0.9rem;
   font-size: 0.85rem;
 }
 
-.button.on-dark:hover {
+.button.on-dark:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.12);
 }
 
@@ -619,6 +921,20 @@ select:disabled {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem;
+}
+
+/* A finger needs a bigger target than a mouse, and a phone zooms into a field whose text is under 16px. */
+@media (pointer: coarse) {
+  input,
+  select {
+    font-size: 1rem;
+  }
+
+  .button.small,
+  .button.on-dark {
+    min-height: 2.5rem;
+    padding-inline: 1rem;
+  }
 }
 
 /* ---------- Messages ---------- */
@@ -630,8 +946,9 @@ select:disabled {
   margin: 0 0 0.75rem;
   padding: 0.7rem 0.9rem;
   border: 1px solid var(--hairline);
-  border-radius: 10px;
+  border-radius: 12px;
   background: #f4f1ea;
+  color: var(--ink); /* also when the box sits on a dark card */
   font-size: 0.92rem;
 }
 
@@ -674,6 +991,7 @@ select:disabled {
   display: inline-block;
   padding: 0.1rem 0.55rem;
   border-radius: 999px;
+  color: var(--ink);
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
@@ -707,7 +1025,7 @@ select:disabled {
   gap: 0.7rem;
   padding: 0.7rem 0.9rem;
   border: 1px solid var(--critical-line);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--critical-wash);
 }
 
@@ -728,13 +1046,9 @@ select:disabled {
   margin: 0 0 0.75rem;
 }
 
-.chart-scroll {
-  overflow-x: auto;
-}
-
+/* The chart is drawn at the width of this box (see BalanceChart.tsx), so it never needs to scroll sideways. */
 .chart-plot {
   position: relative;
-  min-width: 40rem; /* on a narrow screen the chart scrolls sideways instead of shrinking until it is unreadable */
   border-radius: 8px;
 }
 
@@ -742,6 +1056,7 @@ select:disabled {
   display: block;
   width: 100%;
   height: auto;
+  touch-action: pan-y; /* a finger moving sideways reads the days; up and down still scrolls the page */
 }
 
 .chart-grid {
@@ -787,6 +1102,8 @@ select:disabled {
   opacity: 0.1;
 }
 
+/* The box with the numbers of one day. It slides along with the day (BalanceChart.tsx sets "left" and
+   "transform"), so it never leaves the chart, and it moves to the bottom when the line is at the top. */
 .chart-tooltip {
   position: absolute;
   top: 0.5rem;
@@ -801,6 +1118,11 @@ select:disabled {
   pointer-events: none;
 }
 
+.chart-tooltip.below {
+  top: auto;
+  bottom: 3.5rem;
+}
+
 .chart-tooltip p {
   margin: 0;
 }
@@ -808,15 +1130,6 @@ select:disabled {
 .chart-tooltip-date {
   margin-bottom: 0.2rem !important;
   color: var(--ink-soft);
-}
-
-/* The box sits to the right of the day, or to the left in the second half so it never leaves the chart. */
-.chart-tooltip.after {
-  transform: translateX(0.75rem);
-}
-
-.chart-tooltip.before {
-  transform: translateX(calc(-100% - 0.75rem));
 }
 
 .line-key,
@@ -860,12 +1173,19 @@ select:disabled {
   margin-left: auto;
 }
 
+/* The hint talks about a cursor and arrow keys; a touch screen has neither. */
+@media (hover: none) {
+  .chart-hint {
+    display: none;
+  }
+}
+
 /* ---------- Login ---------- */
 
 .login {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .login-sky {
@@ -884,7 +1204,7 @@ select:disabled {
   max-width: 13em;
   margin: auto 0 10rem;
   font-family: var(--font-display);
-  font-size: clamp(2rem, 3.4vw, 3.25rem);
+  font-size: clamp(1.85rem, 3.4vw, 3.25rem);
   font-weight: 480;
   line-height: 1.1;
   letter-spacing: -0.015em;
@@ -913,157 +1233,335 @@ select:disabled {
   display: grid;
   place-items: center;
   padding: 2rem;
+  background: linear-gradient(180deg, #fbf1dc 0, var(--paper) 22rem);
 }
 
 .login-form {
   display: grid;
   gap: 1rem;
-  width: min(22rem, 100%);
+  width: min(24rem, 100%);
+  padding: clamp(1.5rem, 5vw, 2.25rem);
+  border: 1px solid var(--hairline);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
 .login-form .note {
   margin: 0;
 }
 
-/* ---------- Narrow screens ---------- */
-
-@media (max-width: 56rem) {
-  .shell {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .sidebar {
-    position: static;
-    flex-flow: row wrap;
-    align-items: center;
-    gap: 0.5rem 1rem;
-    height: auto;
-    padding: 0.75rem 1rem;
-  }
-
-  .sidebar::after {
-    display: none;
-  }
-
-  .sidebar nav {
-    flex-flow: row wrap;
-    order: 3;
-    width: 100%;
-    margin-top: 0;
-  }
-
-  .sidebar nav a {
-    border-left: 0;
-    border-bottom: 3px solid transparent;
-    border-radius: 8px 8px 0 0;
-  }
-
-  .sidebar nav a.active {
-    border-bottom-color: var(--sun);
-  }
-
-  .nav-heading,
-  .account-role {
-    display: none;
-  }
-
-  .account {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin: 0 0 0 auto;
-    padding: 0;
-  }
-
-  .account .button {
-    margin-top: 0;
-  }
-
-  .hero {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
-  }
-
-  .hero-figure {
-    font-size: 3rem;
-  }
-
-  .balance {
-    padding: 1.25rem 0 0;
-    border-top: 1px solid var(--hairline);
-    border-left: 0;
-  }
-
-  .tiles {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
+/* A narrow window: the sky goes on top and the form comes up over its lower edge, like a sheet of paper. */
+@media (width < 52rem) {
   .login {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
   }
 
   .login-sky {
-    min-height: 17rem;
-    padding: 1.5rem;
+    min-height: 18rem;
+    padding: 1.5rem 1.5rem 0;
   }
 
   .login-tagline {
-    margin-bottom: 6rem;
+    margin: 2rem 0 8.5rem;
   }
 
-  .chart-hint {
-    margin-left: 0;
+  .sunrise {
+    bottom: -8rem;
+    width: 14rem;
+    height: 14rem;
   }
 
-  .shell {
-    background: none;
+  .login-panel {
+    position: relative; /* above the sky */
+    place-items: start center;
+    padding: 0 1rem 2rem;
+    background: var(--paper);
+  }
+
+  .login-form {
+    margin-top: -2.5rem;
+  }
+}
+
+/* ---------- Less room in the page area ---------- */
+
+/* Not enough room for a wide table (a phone, a tablet, or a small laptop with the menu at the side):
+   the secondary columns step aside and a short line under the main text says the same. */
+@container page (width < 54rem) {
+  th.secondary,
+  td.secondary {
+    display: none;
+  }
+
+  .narrow-only {
+    display: block;
+  }
+
+  /* A table that can be sorted keeps every sort button, also the ones of the hidden columns:
+     its titles turn into a row of buttons above the rows, and the rows stay a table of their own. */
+  table.sortable,
+  table.sortable thead {
+    display: block;
+  }
+
+  table.sortable tbody {
+    display: table;
+    width: 100%;
+  }
+
+  table.sortable thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.4rem;
+  }
+
+  table.sortable thead th {
+    display: none;
+  }
+
+  table.sortable thead th:has(.sort) {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  table.sortable .sort {
+    display: block;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--field-border);
+    border-radius: 999px;
+    background: var(--surface);
+  }
+
+  table.sortable .sort.active {
+    border-color: var(--brand);
+    background: var(--brand-wash);
+    color: var(--brand);
+  }
+
+  @media (pointer: coarse) {
+    table.sortable .sort {
+      padding-block: 0.6rem; /* a taller target for a finger */
+    }
+  }
+}
+
+/* Room for two cards side by side. The second one in the page is the main one and takes the left,
+   wider column; the first one (the alerts, which a phone shows first) goes to its right. */
+@container page (width >= 56rem) {
+  .split {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  }
+
+  .split > :first-child {
+    grid-column: 2;
+  }
+
+  .split > :last-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+
+/* A phone held upright. */
+@container page (width < 36rem) {
+  .card {
+    padding: 1.1rem 1rem;
+  }
+
+  /* The safe amount on top, the current balance below it with its button at the right. */
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    padding: 1.35rem 1.15rem;
+  }
+
+  .hero::before {
+    opacity: 0.6; /* the text comes closer to the corner here */
+  }
+
+  .balance {
+    padding: 1.1rem 0 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.25);
+    border-left: 0;
+  }
+
+  div.balance {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 1rem;
+  }
+
+  div.balance .balance-figure {
+    margin-bottom: 0;
+  }
+
+  div.balance .button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  /* Each projected balance is one line: what it is on the left, the amount on the right. */
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+  }
+
+  .tile {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0.15rem 0.75rem;
+  }
+
+  .tile-label {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+
+  .tile-value {
+    grid-area: 1 / 3;
+    margin: 0 !important;
+    font-size: 1.25rem;
+    text-align: right;
+  }
+
+  .tile-date {
+    grid-area: 2 / 1;
+  }
+
+  .tile-change {
+    grid-area: 2 / 2 / 3 / 4;
+    text-align: right;
+  }
+
+  .tile .chip {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .filters .field {
+    flex-basis: 8rem; /* two filters share a line */
+  }
+
+  /* The page count takes a line of its own, above the two buttons. */
+  .pager {
+    flex-wrap: wrap;
+  }
+
+  .pager span {
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  /* Tables that stay tables (the timeline, the simulator): tighter cells, and titles may use two lines. */
+  table {
+    font-size: 0.88rem;
   }
 
   th,
   td {
-    padding-inline: 0.25rem;
+    padding-inline: 0.3rem;
   }
 
-  td.actions,
-  td.actions .button {
+  th,
+  th.number {
     white-space: normal;
   }
 
-  td.actions .button {
-    padding-inline: 0.6rem;
-    border-radius: 10px; /* a label on two lines does not fit a pill shape */
-  }
-
-  .chart-tick,
-  .chart-end-label {
-    font-size: 17px;
-  }
-}
-
-.phone-only {
-  display: none;
-}
-
-/* The payments table has too many columns for a phone: the secondary ones move under the description,
-   so the name, the amount and the buttons fit without scrolling sideways. */
-@media (max-width: 46rem) {
-  .payments .secondary {
+  /* A table with few columns keeps them all until here: only a phone hides the one marked "phone-hidden". */
+  th.phone-hidden,
+  td.phone-hidden {
     display: none;
   }
 
-  .payments .phone-only {
+  .phone-only {
     display: block;
-    font-size: 0.8rem;
   }
 
-  .payments td.actions .button {
+  /* Tables marked "stack": each row becomes a small block. The title and the amount share the first line,
+     the other cells go below (with the column title a cell carries in data-label) and the buttons at the end. */
+  table.stack,
+  table.stack tbody {
     display: block;
-    width: 100%;
   }
 
-  .payments td.actions .button + .button {
-    margin: 0.35rem 0 0;
+  table.stack:not(.sortable) thead {
+    display: none; /* a title per column says nothing once the cells are stacked */
+  }
+
+  .table-scroll:has(> .stack) {
+    overflow: visible; /* blocks always fit, so there is nothing to scroll */
+  }
+
+  table.stack tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.2rem 1rem;
+    margin-inline: -0.5rem;
+    padding: 0.85rem 0.5rem;
+    border-bottom: 1px solid var(--hairline-soft);
+  }
+
+  table.stack tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  table.stack tr.selected {
+    background: var(--brand-wash);
+  }
+
+  table.stack td {
+    grid-column: 1 / -1;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 0.88rem;
+    text-align: left;
+    white-space: normal;
+    color: var(--ink-soft);
+  }
+
+  /* A cell with nothing to say takes no line. */
+  table.stack td:empty,
+  table.stack td.blank {
+    display: none;
+  }
+
+  table.stack td[data-label]::before {
+    content: attr(data-label) ': ';
+  }
+
+  table.stack td.row-title,
+  table.stack td.row-amount {
+    grid-row: 1;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  table.stack td.row-title {
+    grid-column: 1;
+  }
+
+  table.stack td.row-amount {
+    grid-column: 2;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  table.stack td.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.45rem;
+  }
+
+  table.stack td.actions .button {
+    margin: 0;
   }
 }
 

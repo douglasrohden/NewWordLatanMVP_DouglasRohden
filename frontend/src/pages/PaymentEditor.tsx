@@ -76,7 +76,7 @@ export function PaymentEditor({ id, categories, onChanged, onClose }: PaymentEdi
           <h3>Cuotas</h3>
           {payError ? <Note kind="error">{payError}</Note> : null}
           <div className="table-scroll">
-            <table>
+            <table className="stack">
               <thead>
                 <tr>
                   <th>Cuota</th>
@@ -88,11 +88,11 @@ export function PaymentEditor({ id, categories, onChanged, onClose }: PaymentEdi
               <tbody>
                 {payment.installments.map((installment) => (
                   <tr key={installment.number}>
-                    <td>
+                    <td data-label="Cuota">
                       {installment.number} de {payment.installmentCount}
                     </td>
-                    {/* the status sits next to the date, so the table also fits on a phone */}
-                    <td>
+                    {/* the status sits next to the date; on a phone the two are the title of the row */}
+                    <td className="row-title">
                       {formatDate(installment.dueDate)}{' '}
                       {installment.status === 'Pagada' ? (
                         <Chip kind="good">✓ Pagada</Chip>
@@ -102,7 +102,7 @@ export function PaymentEditor({ id, categories, onChanged, onClose }: PaymentEdi
                         <Chip kind="neutral">Pendiente</Chip>
                       )}
                     </td>
-                    <td className="number">{money(installment.amount)}</td>
+                    <td className="number row-amount">{money(installment.amount)}</td>
                     <td className="actions">
                       {installment.status === 'Pendiente' ? (
                         <button type="button" className="button secondary small" disabled={busy} onClick={() => pay(installment)}>

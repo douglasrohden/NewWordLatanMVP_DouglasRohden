@@ -27,6 +27,15 @@ Para probar la aplicación hay dos cuentas de ejemplo (solo sirven en una instal
 
 La sesión dura 8 horas. Para salir antes, pulsa **Salir** en el menú. Las cuentas se crean al instalar la aplicación: desde la pantalla no se pueden crear usuarios nuevos ni cambiar contraseñas.
 
+### En un teléfono o en una ventana estrecha
+
+Horizonte se acomoda al tamaño de la pantalla:
+
+- El menú se guarda. Pulsa **Menú**, arriba a la derecha, para abrirlo. Se cierra al elegir una sección, con **Cerrar** o al tocar fuera de él.
+- Las listas muestran cada fila como un bloque, con los mismos datos y los mismos botones.
+
+![Horizonte en un teléfono](docs/screenshots/13-telefono.png)
+
 ## El Panel: lo primero que ves
 
 ![El panel](docs/screenshots/02-panel.png)
@@ -96,7 +105,7 @@ Cada cuota debe valer al menos un centavo. Para dividir un pago en 10 cuotas, po
 
 - Para buscar, escribe parte de la descripción y pulsa **Buscar**.
 - Para filtrar, elige una **Categoría** o una **Prioridad**. **Quitar filtros** vuelve a mostrar todo.
-- Para ordenar, pulsa el título de una columna con flechas. Si lo pulsas otra vez, el orden se invierte.
+- Para ordenar, pulsa el título de una columna con flechas. Si lo pulsas otra vez, el orden se invierte. Cuando la lista no cabe a lo ancho, esos títulos aparecen como botones encima de ella.
 - Se muestran 10 pagos por página; usa **Anterior** y **Siguiente**.
 
 ### Ver, cambiar y borrar un pago
@@ -126,7 +135,7 @@ Entra en **Línea de tiempo** para ver los 90 días.
 ![Línea de tiempo](docs/screenshots/09-linea-de-tiempo.png)
 
 - El gráfico muestra tu saldo día por día. Las franjas rojas son semanas en riesgo.
-- Pasa el cursor sobre el gráfico (o usa las flechas del teclado) para ver cada día.
+- Pasa el cursor sobre el gráfico (o usa las flechas del teclado) para ver cada día. En una pantalla táctil, toca el gráfico o desliza el dedo sobre él.
 - La tabla incluye hoy y los días en que entra o sale dinero. Desmarca **Solo días con movimientos** para verlos todos.
 
 Las cuotas que ya vencieron y no marcaste como pagadas se cuentan en el día de hoy.
