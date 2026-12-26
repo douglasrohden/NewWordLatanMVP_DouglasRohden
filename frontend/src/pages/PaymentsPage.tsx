@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
-import { api, errorMessage, noErrors, toFormErrors } from '../api.ts'
+import { api, ApiError, errorMessage, noErrors, toFormErrors } from '../api.ts'
 import type { FormErrors } from '../api.ts'
 import { Field, LoadStatus, Note, PageHeader } from '../components/ui.tsx'
 import { formatDate, money, numberOrNull, todayIso } from '../format.ts'
@@ -60,11 +60,16 @@ export default function PaymentsPage() {
     if (!window.confirm(`¿Eliminar el pago "${payment.description}" con todas sus cuotas?`)) return
 
     try {
-      await api.delete(`/payment-commitments/${payment.id}`)
+      // The version says which copy the user was looking at. If it changed since then, the API answers 409.
+      await api.delete(`/payment-commitments/${payment.id}?version=${payment.version}`)
       setDeleteError(undefined)
       if (open === payment.id) setOpen(null)
     } catch (problem) {
-      setDeleteError(errorMessage(problem))
+      setDeleteError(
+        problem instanceof ApiError && problem.status === 409
+          ? 'El pago cambió antes de que lo eliminaras, así que no se borró. La lista ya está actualizada: revísalo y, si todavía quieres borrarlo, pulsa Eliminar otra vez.'
+          : errorMessage(problem),
+      )
     }
     payments.reload()
   }

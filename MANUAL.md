@@ -107,7 +107,7 @@ Pulsa **Abrir** para ver sus cuotas.
 
 Puedes cambiar la descripción, la categoría y la prioridad, y pulsar **Guardar cambios**. El monto, la fecha y el número de cuotas no se cambian: si están mal, elimina el pago y créalo de nuevo. Si ya habías pagado alguna cuota, crea el nuevo solo con las que faltan (su total, cuántas son y el próximo vencimiento), porque lo pagado ya salió de tu saldo.
 
-**Eliminar** borra el pago con todas sus cuotas.
+**Eliminar** borra el pago con todas sus cuotas. Si el pago cambió después de que se cargó la lista (por ejemplo, lo guardaste en otra pestaña), no se borra: aparece un aviso y la lista se actualiza. Revísalo y, si todavía quieres borrarlo, pulsa **Eliminar** otra vez.
 
 Si aparece **«Este pago cambió mientras lo editabas»**, alguien (o tú en otra pestaña) guardó antes. Pulsa **Cargar la versión actual**, revisa los datos y vuelve a hacer tu cambio.
 
@@ -168,6 +168,7 @@ Son los grupos que todos los usuarios pueden elegir. Escribe el **Nombre**, elig
 | *Revisa los campos marcados.* | Falta un dato o está mal. | Mira el texto que aparece debajo de cada campo marcado. |
 | *No se pudo conectar con el servidor.* | La aplicación no está en marcha o falló la red. | Comprueba tu conexión; si la instalación es tuya, vuelve a iniciarla. |
 | *Este pago cambió mientras lo editabas.* | Se guardó otro cambio antes que el tuyo. | Pulsa **Cargar la versión actual** y repite tu cambio. |
+| *El pago cambió antes de que lo eliminaras, así que no se borró.* | Se guardó un cambio después de que cargaste la lista. | Revisa el pago y, si todavía quieres borrarlo, pulsa **Eliminar** otra vez. |
 | *No se puede completar porque otros datos dependen de este registro.* | Intentaste borrar una categoría que se está usando. | Si la usan tus pagos o ingresos, cámbialos primero. Si la usan otras personas, no se puede eliminar, pero puedes renombrarla. |
 | *Ya existe un registro con esos datos.* | Ya hay una categoría con ese nombre. | Usa otro nombre. |
 | *Esta cuota ya está pagada.* | La marcaste antes, quizá en otra pestaña. | Recarga la página. |

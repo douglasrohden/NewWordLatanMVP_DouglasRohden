@@ -197,12 +197,15 @@ public class PaymentCommitmentsController(HorizonteDbContext db, PaymentCommitme
         return await Get(id);
     }
 
+    // A DELETE has no body, so the version the user was looking at travels in the address: ?version=3
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(int id, [FromQuery, Required(ErrorMessage = "Falta la versión del registro.")] int? version)
     {
         var commitment = await OwnCommitments.SingleOrDefaultAsync(c => c.Id == id);
         if (commitment is null) return NotFound();
 
+        // Same rule as the update ("DELETE ... WHERE Id = @id AND Version = @seen"): changed since then, 409.
+        db.Entry(commitment).Property(c => c.Version).OriginalValue = version!.Value;
         db.PaymentCommitments.Remove(commitment); // the database deletes its installments too (cascade)
         await db.SaveChangesAsync();
         return NoContent();

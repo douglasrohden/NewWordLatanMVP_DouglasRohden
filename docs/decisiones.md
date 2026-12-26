@@ -63,8 +63,8 @@ Qué se eligió, por qué y qué se descartó.
 
 | Decisión | Por qué | Alternativa descartada |
 | --- | --- | --- |
-| **Columna `Version` (entero) como token de concurrencia** | Se ve en la tabla y en el JSON, y es fácil de explicar: el `UPDATE` exige la versión que el usuario vio y la sube en uno. | `xmin` de PostgreSQL: funciona, pero es una columna oculta del sistema y más difícil de mostrar en una defensa. |
-| **La versión viaja en el cuerpo de la petición** | El formulario ya tiene el dato y lo devuelve junto con los demás campos. | Cabeceras `ETag` / `If-Match`: correctas, pero más piezas para el mismo resultado. |
+| **Columna `Version` (entero) como token de concurrencia** | Se ve en la tabla y en el JSON, y es fácil de explicar: el `UPDATE` y el `DELETE` exigen la versión que el usuario vio, y cada cambio la sube en uno. | `xmin` de PostgreSQL: funciona, pero es una columna oculta del sistema y más difícil de mostrar en una defensa. |
+| **La versión viaja en el cuerpo del `PUT` y en la dirección del `DELETE`** (`?version=3`) | El formulario y la lista ya tienen el dato. Un `DELETE` no lleva cuerpo. | Cabeceras `ETag` / `If-Match`: correctas, pero más piezas para el mismo resultado. |
 | **El conflicto responde 409 con el formato único de error** | La web muestra el mensaje y ofrece recargar; nadie pisa el cambio de otro sin saberlo. | "El último gana": se pierden cambios en silencio. |
 | **Bloqueo optimista, no pesimista** | Los conflictos son raros (cada persona edita sus propios pagos) y no hay que mantener bloqueos abiertos mientras alguien llena un formulario. | `SELECT ... FOR UPDATE`: bloquea filas durante la edición. |
 

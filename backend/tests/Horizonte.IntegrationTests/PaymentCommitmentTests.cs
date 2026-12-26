@@ -86,7 +86,7 @@ public sealed class PaymentCommitmentTests(ApiFactory api)
         await ProblemAssert.HasProblemAsync(await other.PutAsJsonAsync($"/api/payment-commitments/{id}", edit, _cancel), HttpStatusCode.NotFound);
         await ProblemAssert.HasProblemAsync(await other.PostAsync($"/api/payment-commitments/{id}/installments/1/pay", null, _cancel), HttpStatusCode.NotFound);
         Assert.Equal("Pago de prueba", (await owner.GetAsync<PaymentCommitmentResponse>($"/api/payment-commitments/{id}")).Description);
-        await ProblemAssert.HasProblemAsync(await other.DeleteAsync($"/api/payment-commitments/{id}", _cancel), HttpStatusCode.NotFound);
+        await ProblemAssert.HasProblemAsync(await other.DeleteAsync($"/api/payment-commitments/{id}?version=1", _cancel), HttpStatusCode.NotFound);
         Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync($"/api/payment-commitments/{id}", _cancel)).StatusCode);
     }
 
@@ -168,9 +168,42 @@ public sealed class PaymentCommitmentTests(ApiFactory api)
         var (client, _) = await api.LoginAsNewUserAsync();
         var id = (await (await client.PostAsJsonAsync("/api/payment-commitments", await api.NewPaymentAsync(100, installments: 2), _cancel)).ReadAsync<PaymentCommitmentResponse>()).Id;
 
-        var response = await client.DeleteAsync($"/api/payment-commitments/{id}", _cancel);
+        var response = await client.DeleteAsync($"/api/payment-commitments/{id}?version=1", _cancel);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.False(await api.QueryAsync(db => db.Installments.AnyAsync(i => i.PaymentCommitmentId == id)));
+    }
+
+    // Requirement 2 also covers deleting: a payment that changed since the user saw it is not removed.
+    [Fact]
+    public async Task Delete_with_an_old_version_gets_409_and_keeps_the_payment()
+    {
+        var (client, _) = await api.LoginAsNewUserAsync();
+        var created = await (await client.PostAsJsonAsync("/api/payment-commitments", await api.NewPaymentAsync(100, installments: 2), _cancel)).ReadAsync<PaymentCommitmentResponse>();
+        var url = $"/api/payment-commitments/{created.Id}";
+        var edit = new { description = "Cambiado en otra pestaña", categoryId = created.CategoryId, priority = "Esencial", version = created.Version };
+        await client.PutAsJsonAsync(url, edit, _cancel);
+
+        var stale = await client.DeleteAsync($"{url}?version={created.Version}", _cancel);
+
+        await ProblemAssert.HasProblemAsync(stale, HttpStatusCode.Conflict);
+        var saved = await client.GetAsync<PaymentCommitmentResponse>(url);
+        Assert.Equal(2, saved.Installments.Count);
+
+        // With the version that was just read, it can be deleted.
+        var current = await client.DeleteAsync($"{url}?version={saved.Version}", _cancel);
+        Assert.Equal(HttpStatusCode.NoContent, current.StatusCode);
+    }
+
+    [Fact]
+    public async Task Delete_without_a_version_gets_an_error_on_that_field()
+    {
+        var (client, _) = await api.LoginAsNewUserAsync();
+        var id = (await (await client.PostAsJsonAsync("/api/payment-commitments", await api.NewPaymentAsync(100), _cancel)).ReadAsync<PaymentCommitmentResponse>()).Id;
+
+        var response = await client.DeleteAsync($"/api/payment-commitments/{id}", _cancel);
+
+        await ProblemAssert.HasFieldErrorsAsync(response, "version");
+        Assert.True(await api.QueryAsync(db => db.PaymentCommitments.AnyAsync(c => c.Id == id)));
     }
 }

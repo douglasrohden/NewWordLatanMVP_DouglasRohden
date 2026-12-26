@@ -124,8 +124,8 @@ Las rutas parten de `backend/`, salvo las marcadas como *raíz*. `API` es `src/H
 
 | Punto principal | Código | Test que lo demuestra |
 | --- | --- | --- |
-| 1. Transacción en dos tablas | `API/Services/PaymentCommitmentService.cs` (`CreateAsync`) | `IT/PaymentCommitmentTests.cs`: `Failure_while_saving_the_installments_leaves_nothing_saved` |
-| 2. Concurrencia optimista (409) | `API/Controllers/PaymentCommitmentsController.cs` (`Update`), `API/Data/HorizonteDbContext.cs` (tokens), `API/Errors/ApiErrors.cs` (`ConflictExceptionHandler`) | `IT/PaymentCommitmentTests.cs`: `Second_update_with_the_same_version_gets_409`, `A_payment_that_read_the_installment_before_another_one_paid_it_saves_nothing` |
+| 1. Transacción en dos tablas | `API/Services/PaymentCommitmentService.cs` (`CreateAsync`) | `IT/PaymentCommitmentTests.cs`: `Failure_while_saving_the_installments_leaves_nothing_saved`; `IT/PaymentAtomicityTests.cs`: `Failure_in_the_middle_of_the_create_request_leaves_nothing_saved` |
+| 2. Concurrencia optimista (409) | `API/Controllers/PaymentCommitmentsController.cs` (`Update`, `Delete`), `API/Data/HorizonteDbContext.cs` (tokens), `API/Errors/ApiErrors.cs` (`ConflictExceptionHandler`) | `IT/PaymentCommitmentTests.cs`: `Second_update_with_the_same_version_gets_409`, `Delete_with_an_old_version_gets_409_and_keeps_the_payment`, `A_payment_that_read_the_installment_before_another_one_paid_it_saves_nothing`; `IT/PaymentAtomicityTests.cs`: `A_payment_that_read_the_balance_before_another_one_changed_it_saves_nothing` |
 | 3. Lista paginada, filtrada y ordenada sin N+1 | `API/Controllers/PaymentCommitmentsController.cs` (`List`) | `IT/PaymentCommitmentListTests.cs`: `Runs_the_same_number_of_sql_statements_with_1_and_with_50_records`, `Returns_the_requested_page_and_the_total`, `Filters_by_text_category_and_priority`, `Sorts_on_the_server_in_both_directions`, `Sorts_text_the_way_a_person_expects`, `Blank_parameters_use_the_defaults` |
 | 4. Un solo formato de error con errores por campo | `API/Errors/ApiErrors.cs`; DataAnnotations en las clases de petición de `API/Controllers` (`IncomeRequest`, `CreatePaymentCommitmentRequest`, ...) y validadores propios en `API/Validation` | `IT/ErrorFormatTests.cs`: `A_value_that_cannot_be_read_gets_an_error_on_its_field`, `Error_messages_are_in_spanish`, `Unknown_route_gets_404_in_the_same_format`; `IT/IncomeTests.cs`: `Empty_form_gets_one_error_per_field` |
 | 5. JWT con dos roles y aislamiento | `API/Auth/JwtTokens.cs`, `[Authorize(Roles = ...)]` en `CategoriesController` y `UsersController`; aislamiento: cada consulta parte de los datos del usuario (`OwnIncomes`, `OwnCommitments`, `ForecastController`, `PaymentCommitmentService.PayInstallmentAsync`) | `IT/AdminOnlyTests.cs`: `Regular_user_gets_403`, `Admin_can_create_rename_and_delete_a_category`; `IT/AuthTests.cs`: `Deactivated_user_loses_access_even_with_a_valid_token`; `IT/IncomeTests.cs`: `Another_user_cannot_see_change_or_delete_it`; `IT/PaymentCommitmentTests.cs`: `Another_user_cannot_see_change_pay_or_delete_it` |
@@ -135,7 +135,7 @@ Las rutas parten de `backend/`, salvo las marcadas como *raíz*. `API` es `src/H
 
 La regla central está en `API/Forecasting/ForecastService.cs` y sus casos límite en `tests/Horizonte.UnitTests/ForecastServiceTests.cs`.
 
-Para reproducir el conflicto, abre el mismo pago en dos pestañas antes de editarlo. Guarda una descripción distinta en cada una. La segunda petición recibe un 409. Al pulsar **Cargar la versión actual** verás el cambio de la primera pestaña.
+Para reproducir el conflicto, abre el mismo pago en dos pestañas antes de editarlo. Guarda una descripción distinta en cada una. La segunda petición recibe un 409. Al pulsar **Cargar la versión actual** verás el cambio de la primera pestaña. Al eliminar pasa lo mismo: si la lista de una pestaña muestra una versión anterior, **Eliminar** no borra el pago y avisa.
 
 La prueba del listado cuenta **tres sentencias SQL por petición**, tanto con 1 como con 50 pagos. Una comprueba que el usuario siga activo, otra cuenta los resultados y la tercera obtiene la página con las categorías y el número de cuotas pagadas.
 
@@ -148,7 +148,7 @@ La prueba del listado cuenta **tres sentencias SQL por petición**, tanto con 1 
 | Monto seguro = el mayor entre cero y el saldo mínimo de los 90 días | Gastar X hoy baja en X el saldo de todos los días siguientes. Si ya hay un día en negativo, el panel muestra cero y una alerta. |
 | Lectura de la proyección con `RepeatableRead` | El saldo, los ingresos y las cuotas corresponden al mismo instante aunque se pague una cuota durante la consulta. |
 | El usuario informa su saldo actual | La proyección necesita un punto de partida y no hay conexión bancaria. |
-| Concurrencia con una columna `Version` | Se ve en la tabla y en el JSON; el `UPDATE` exige la versión que se vio. |
+| Concurrencia con una columna `Version` | Se ve en la tabla y en el JSON; el `UPDATE` y el `DELETE` exigen la versión que se vio. |
 | Todos los controladores exigen sesión salvo `[AllowAnonymous]` (`/api/health` es público) | Olvidar un atributo deja el endpoint cerrado, no abierto. |
 | Un solo formato de error (ProblemDetails) y DataAnnotations | La web puede mostrar cada error junto a su campo. |
 | nginx sirve la web y reenvía `/api` | Un solo origen: no hace falta CORS. |
@@ -161,8 +161,6 @@ El detalle de cada una y las alternativas descartadas están en [docs/decisiones
 
 **Codex (OpenAI)** se usó para contrastar la aplicación con el enunciado, reproducir y corregir errores de concurrencia y validación, añadir pruebas de regresión y verificar los flujos en Docker y en el navegador.
 
-### Una corrección en el simulador
+### Algo que la IA propuso y corregí
 
-La primera versión desarrollada con ayuda de IA aplicaba la reducción a todos los cobros desde hoy hasta 30 días después, ambos inclusive. El 1 de febrero, una simulación de un mes con un sueldo de 1000 y una reducción del 40 % dejaba **dos** sueldos en 600, el de febrero y el de marzo.
-
-La corrección en [ForecastService.cs](backend/src/Horizonte.Api/Forecasting/ForecastService.cs) aplica la reducción una sola vez por ingreso mensual si el próximo cobro llega como máximo 30 días después. Así, febrero queda en 600 y marzo en 1000. Para los demás ingresos se cuentan 30 días incluyendo hoy. La prueba `Earning_less_changes_a_monthly_salary_exactly_once` en [ForecastServiceTests.cs](backend/tests/Horizonte.UnitTests/ForecastServiceTests.cs) cubre febrero, un mes de 30 días y el día posterior al cobro.
+Un ejemplo fue la estructura del repositorio. La IA creó la API, las pruebas y los archivos de .NET (`src/`, `tests/`, la solución y `global.json`) sueltos en la raíz, junto a `frontend/`. Pedí que todo el backend quedara en una carpeta `backend/`, separado de la interfaz, y la IA movió los archivos. Con esa estructura, `docker compose up --build` levanta todo desde la raíz y las pruebas se ejecutan desde `backend/`.
