@@ -2,7 +2,7 @@ name: horizonte
 
 services:
   db:
-    image: postgres:18-alpine
+    image: postgres:18 # Debian based: sorts text by language rules ("agua" before "Zapatos")
     environment:
       POSTGRES_DB: horizonte
       POSTGRES_USER: horizonte
@@ -22,6 +22,8 @@ services:
     build: ./backend/src/Horizonte.Api
     environment:
       ConnectionStrings__Horizonte: Host=db;Port=5432;Database=horizonte;Username=horizonte;Password=horizonte_dev
+      Jwt__Secret: local-development-only-not-a-real-secret
+      SeedDemoData: "true" # test users and sample data
     ports:
       - "8080:8080"
     depends_on:

@@ -1,0 +1,170 @@
+# Manual de Horizonte
+
+## Para qué sirve
+
+Horizonte te ayuda a mirar hacia adelante. Anotas el dinero que esperas recibir y los pagos que vienen, y la aplicación calcula **cuánto vas a tener cada día de los próximos 90 días**. Con eso te dice:
+
+- cuánto puedes gastar hoy sin quedarte corto más adelante;
+- qué semanas te van a faltar fondos;
+- qué pasa si compras algo en cuotas o si un mes ganas menos.
+
+Horizonte no se conecta con tu banco: trabaja con lo que tú anotas.
+
+## Cómo entrar
+
+1. Abre el navegador (Chrome, Edge o Firefox).
+2. Escribe la dirección donde está instalada la aplicación. Si la instalaron en tu propia computadora, es <http://localhost:3000>.
+3. Escribe tu correo y tu contraseña y pulsa **Entrar**.
+
+![Pantalla para entrar](docs/screenshots/01-entrar.png)
+
+Para probar la aplicación hay dos cuentas de ejemplo (solo sirven en una instalación de prueba):
+
+| Tipo de cuenta | Correo | Contraseña |
+| --- | --- | --- |
+| Usuario | `usuario@horizonte.local` | `Usuario123!` |
+| Administrador | `admin@horizonte.local` | `Admin123!` |
+
+La sesión dura 8 horas. Para salir antes, pulsa **Salir** en el menú. Las cuentas se crean al instalar la aplicación: desde la pantalla no se pueden crear usuarios nuevos ni cambiar contraseñas.
+
+## El Panel: lo primero que ves
+
+![El panel](docs/screenshots/02-panel.png)
+
+- **Monto seguro de hoy:** lo máximo que puedes gastar hoy sin que tu dinero quede bajo cero ningún día de los próximos 90. Si dice $0.00, es porque algún día ya te va a faltar dinero.
+- **Saldo actual:** el dinero que tienes hoy. Es el punto de partida de todos los cálculos.
+- **Saldo proyectado a 30, 60 y 90 días:** cuánto tendrás en esas fechas.
+- **Alertas de riesgo:** las semanas en las que tu saldo queda en negativo y cuánto te faltaría.
+- **Próximos pagos:** lo que vence en los próximos 30 días y lo que ya venció sin pagar.
+
+### Actualizar tu saldo
+
+Cuando el dinero que tienes no coincida con el **Saldo actual**:
+
+1. Pulsa **Actualizar saldo**.
+2. Escribe la cantidad que tienes hoy.
+3. Pulsa **Guardar**.
+
+No sumes los ingresos que tengan fecha de hoy: la proyección ya los cuenta.
+
+![Actualizar el saldo](docs/screenshots/03-saldo.png)
+
+## Anotar ingresos
+
+Entra en **Ingresos**, en el menú.
+
+1. En **Descripción** escribe de qué se trata (por ejemplo, *Sueldo*).
+2. Elige una **Categoría**, si quieres.
+3. Escribe el **Monto**.
+4. Elige la **fecha** en que lo vas a recibir (la primera, si se repite).
+5. En **Se repite** elige *Una sola vez*, *Cada semana*, *Cada 15 días* o *Cada mes*.
+6. Pulsa **Agregar ingreso**.
+
+![Lista de ingresos](docs/screenshots/04-ingresos.png)
+
+Para corregir un ingreso pulsa **Editar**; para borrarlo, **Eliminar**.
+
+Si tus ingresos son irregulares, anota cada cobro que esperas como *Una sola vez*, con su fecha.
+
+Los ingresos con fecha anterior a hoy no se suman: ese dinero ya debe estar en tu saldo actual. Los de hoy sí se suman.
+
+## Anotar pagos
+
+Entra en **Pagos** y pulsa **Nuevo pago**.
+
+1. **Descripción**: por ejemplo, *Alquiler* o *Televisor*.
+2. **Categoría**: a qué grupo pertenece.
+3. **Monto total**: lo que vas a pagar en total, sumando todas las cuotas.
+4. **Número de cuotas**: 1 si es un solo pago; hasta 60.
+5. **Primer vencimiento**: la fecha de la primera cuota. Las siguientes vencen cada mes.
+6. **Prioridad**: *Esencial* o *No esencial*.
+7. Pulsa **Guardar pago**.
+
+![Nuevo pago](docs/screenshots/05-nuevo-pago.png)
+
+Para un gasto que se repite cada mes (alquiler, una suscripción), escribe el total del período y el número de meses. Por ejemplo, un alquiler de 700 durante un año: monto total 8400 y 12 cuotas.
+
+Si el total no se divide exacto, la última cuota lleva los centavos que sobran.
+
+### Buscar y ordenar tus pagos
+
+![Lista de pagos](docs/screenshots/06-pagos.png)
+
+- Para buscar, escribe parte de la descripción y pulsa **Buscar**.
+- Para filtrar, elige una **Categoría** o una **Prioridad**. **Quitar filtros** vuelve a mostrar todo.
+- Para ordenar, pulsa el título de una columna. Si lo pulsas otra vez, el orden se invierte.
+- Se muestran 10 pagos por página; usa **Anterior** y **Siguiente**.
+
+### Ver, cambiar y borrar un pago
+
+Pulsa **Abrir** para ver sus cuotas.
+
+![Un pago con sus cuotas](docs/screenshots/07-cuotas.png)
+
+Puedes cambiar la descripción, la categoría y la prioridad, y pulsar **Guardar cambios**. El monto, la fecha y el número de cuotas no se cambian: si están mal, elimina el pago y créalo de nuevo. Si ya habías pagado alguna cuota, crea el nuevo solo con las que faltan (su total, cuántas son y el próximo vencimiento), porque lo pagado ya salió de tu saldo.
+
+**Eliminar** borra el pago con todas sus cuotas.
+
+Si aparece **«Este pago cambió mientras lo editabas»**, alguien (o tú en otra pestaña) guardó antes. Pulsa **Cargar la versión actual**, revisa los datos y vuelve a hacer tu cambio.
+
+![Aviso de cambio simultáneo](docs/screenshots/08-conflicto.png)
+
+### Marcar una cuota como pagada
+
+Cuando pagues una cuota, pulsa **Marcar como pagada** (en el Panel o dentro del pago) y confirma. La cuota sale de la proyección y **su monto se descuenta de tu saldo actual**.
+
+Desde la aplicación no se puede deshacer. Si marcaste una cuota por error, elimina el pago, créalo de nuevo solo con las cuotas que de verdad faltan y corrige tu saldo con **Actualizar saldo**.
+
+## La línea de tiempo
+
+Entra en **Línea de tiempo** para ver los 90 días.
+
+![Línea de tiempo](docs/screenshots/09-linea-de-tiempo.png)
+
+- El gráfico muestra tu saldo día por día. Las franjas rojas son semanas en riesgo.
+- Pasa el cursor sobre el gráfico (o usa las flechas del teclado) para ver cada día.
+- La tabla de abajo muestra los días en que entra o sale dinero. Desmarca **Solo días con movimientos** para verlos todos.
+
+Las cuotas que ya vencieron y no marcaste como pagadas se cuentan en el día de hoy.
+
+## El simulador: probar antes de decidir
+
+Entra en **Simulador**. Puedes probar una compra, una reducción de ingresos o las dos a la vez.
+
+1. Para una compra: deja marcado **Comprar algo en cuotas** y escribe el monto, el número de cuotas y la fecha de la primera.
+2. Para ganar menos: marca **Ganar menos durante los próximos 30 días** y escribe el porcentaje.
+3. Pulsa **Simular**.
+
+![Resultado del simulador](docs/screenshots/10-simulador.png)
+
+Verás tu plan actual al lado del resultado. **Nada de lo que simules se guarda.**
+
+## Para administradores
+
+El administrador tiene, además, dos secciones.
+
+### Categorías
+
+Son los grupos que todos los usuarios pueden elegir. Escribe el **Nombre**, elige si **Se usa en** pagos o ingresos y pulsa **Agregar categoría**. Puedes **Renombrar** o **Eliminar** una categoría. No se puede eliminar una que ya se está usando.
+
+![Categorías](docs/screenshots/11-categorias.png)
+
+### Usuarios
+
+**Desactivar** impide que una persona entre (su sesión abierta se cierra). Sus datos se conservan y puedes volver a **Activar** su cuenta. No puedes desactivar la tuya.
+
+![Usuarios](docs/screenshots/12-usuarios.png)
+
+## Problemas comunes
+
+| Lo que ves | Qué significa | Qué hacer |
+| --- | --- | --- |
+| *Correo o contraseña incorrectos.* | Algún dato está mal escrito, o la cuenta está desactivada. | Revisa mayúsculas y vuelve a intentarlo. Si sigue igual, habla con el administrador. |
+| *Tu sesión terminó. Vuelve a entrar.* | Pasaron 8 horas o la cuenta fue desactivada. | Entra de nuevo. |
+| *Revisa los campos marcados.* | Falta un dato o está mal. | Mira el texto que aparece debajo de cada campo marcado. |
+| *No se pudo conectar con el servidor.* | La aplicación no está en marcha o falló la red. | Comprueba tu conexión; si la instalación es tuya, vuelve a iniciarla. |
+| *Este pago cambió mientras lo editabas.* | Se guardó otro cambio antes que el tuyo. | Pulsa **Cargar la versión actual** y repite tu cambio. |
+| *No se puede completar porque otros datos dependen de este registro.* | Intentaste borrar una categoría que se está usando. | Cambia primero los pagos o ingresos que la usan. |
+| *Ya existe un registro con esos datos.* | Ya hay una categoría con ese nombre. | Usa otro nombre. |
+| *Esta cuota ya está pagada.* | La marcaste antes, quizá en otra pestaña. | Recarga la página. |
+| El monto seguro es $0.00 | Con lo que anotaste, algún día te va a faltar dinero. | Mira las **Alertas de riesgo** y usa el **Simulador** para probar cambios. |

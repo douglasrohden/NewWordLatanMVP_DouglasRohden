@@ -2,18 +2,37 @@
 
 Planificador financiero que mira hacia adelante: reúne los ingresos esperados y los pagos futuros para que ningún vencimiento te tome por sorpresa.
 
-> **Estado:** en construcción, por hitos. El hito 1 (esqueleto) está escrito; falta probarlo con Docker. Ver [Avance](#avance).
+Manual para quien usa la aplicación: [MANUAL.md](MANUAL.md). Decisiones técnicas: [docs/decisiones.md](docs/decisiones.md).
 
 ## Qué problema resuelve
 
 Las aplicaciones de presupuesto suelen mirar hacia atrás: clasifican lo que ya se gastó. Una persona o familia con ingresos fijos o irregulares necesita lo contrario: saber hoy si podrá cubrir lo que vence en las próximas semanas.
 
-Al terminar el MVP, Horizonte responderá cuatro preguntas:
+Horizonte responde cuatro preguntas:
 
 - ¿Cuánto dinero tendré cada día de los próximos 90 días?
 - ¿Cuánto puedo gastar hoy sin comprometer los pagos que vienen?
 - ¿Qué semanas tienen riesgo de quedarse sin dinero?
 - ¿Qué pasa si compro algo en cuotas o si este mes gano menos?
+
+## Qué incluye el MVP
+
+- Cuentas con dos roles (Usuario y Administrador) y acceso con token.
+- Ingresos únicos o recurrentes (semanales, cada 15 días, mensuales).
+- Pagos en cuotas mensuales, con prioridad y categoría; marcar cuotas como pagadas.
+- Lista de pagos paginada, filtrada y ordenada en el servidor.
+- Panel con saldo proyectado a 30, 60 y 90 días, monto seguro, próximos pagos y alertas.
+- Línea de tiempo de 90 días (gráfico y tabla) y simulador que no guarda nada.
+- Para administradores: categorías y activación o desactivación de usuarios.
+
+## Qué quedó para después
+
+- Conexión con bancos, aplicación móvil, funciones de inteligencia artificial, varias monedas y uso compartido en pareja.
+- Registro de usuarios y cambio de contraseña desde la web (hoy las cuentas se crean con los datos iniciales).
+- Deshacer una cuota marcada como pagada por error.
+- Editar el monto o las fechas de un pago ya creado.
+- Pagos recurrentes sin fin (hoy se anotan como un número de cuotas, hasta 60).
+- Despliegue en producción: HTTPS y claves propias en lugar de las de desarrollo.
 
 ## Cómo ejecutarlo
 
@@ -23,11 +42,22 @@ Requisito: Docker con Docker Compose. Desde la raíz del repositorio:
 docker compose up --build
 ```
 
+Ese comando levanta la base de datos, la API y la web, aplica las migraciones y carga datos de ejemplo.
+
 | Qué | Dónde |
 | --- | --- |
 | Aplicación web | <http://localhost:3000> |
 | Estado de la API y la base de datos | <http://localhost:8080/api/health> |
-| PostgreSQL | `localhost:5433`, usuario `horizonte`, contraseña `horizonte_dev` (solo para uso local) |
+| PostgreSQL | `localhost:5433`, usuario `horizonte`, contraseña `horizonte_dev` |
+
+Usuarios de prueba:
+
+| Rol | Correo | Contraseña |
+| --- | --- | --- |
+| Admin | `admin@horizonte.local` | `Admin123!` |
+| Usuario | `usuario@horizonte.local` | `Usuario123!` |
+
+Las contraseñas y la clave del token que aparecen en este repositorio son solo para uso local.
 
 Para empezar de cero, borrando los datos:
 
@@ -43,6 +73,8 @@ Requisitos: SDK de .NET 10 y Docker en marcha. Los tests de integración levanta
 cd backend
 dotnet test
 ```
+
+El proyecto `Horizonte.UnitTests` prueba el cálculo de la proyección sin base de datos; `Horizonte.IntegrationTests` prueba la API completa.
 
 ## Cómo desarrollar sin reconstruir contenedores
 
@@ -67,26 +99,61 @@ npm run dev
 
 La web queda en <http://localhost:3000> y se actualiza al guardar cambios.
 
+Para crear una migración nueva después de cambiar el modelo:
+
+```bash
+cd backend
+dotnet tool restore
+dotnet ef migrations add NombreDelCambio --project src/Horizonte.Api -o Data/Migrations
+```
+
 ## Estructura
 
 | Carpeta | Contenido |
 | --- | --- |
-| `backend` | API en ASP.NET Core con EF Core (`src/Horizonte.Api`) y sus tests de integración (`tests/Horizonte.IntegrationTests`) |
+| `backend/src/Horizonte.Api` | API en ASP.NET Core con EF Core: `Domain` (modelo), `Forecasting` (cálculo), `Controllers`, `Services`, `Data` (contexto, migraciones, datos iniciales), `Auth`, `Errors` |
+| `backend/tests` | Tests unitarios y de integración (xUnit) |
 | `frontend` | Interfaz en React, Vite y TypeScript; nginx la sirve en Docker |
-| `docs` | [Decisiones técnicas](docs/decisiones.md) |
+| `docs` | Decisiones técnicas y capturas del manual |
 
-## Avance
+## Punto principal → dónde se demuestra
 
-- [ ] 1. Esqueleto: solución, Docker Compose y health check (escrito; falta probarlo con Docker)
-- [ ] 2. Modelo, primera migración, categorías y usuarios de prueba
-- [ ] 3. Autenticación JWT con dos roles
-- [ ] 4. Ingresos con validación y formato único de error
-- [ ] 5. Pagos en cuotas dentro de una transacción
-- [ ] 6. Concurrencia optimista
-- [ ] 7. Lista paginada, filtrada y ordenada en el servidor
-- [ ] 8. Cálculo de la proyección a 90 días
-- [ ] 9. Endpoints de proyección y simulador
-- [ ] 10. Pantallas del frontend
-- [ ] 11. Datos de ejemplo realistas
-- [ ] 12. Documentación completa y manual de usuario
-- [ ] 13. Revisión final desde cero
+Las rutas parten de `backend/`. `API` es `src/Horizonte.Api` e `IT` es `tests/Horizonte.IntegrationTests`.
+
+| Punto principal | Código | Test que lo demuestra |
+| --- | --- | --- |
+| 1. Transacción en dos tablas | `API/Services/PaymentCommitmentService.cs` (`CreateAsync`) | `IT/PaymentCommitmentTests.cs`: `Failure_while_saving_the_installments_leaves_nothing_saved` |
+| 2. Concurrencia optimista (409) | `API/Controllers/PaymentCommitmentsController.cs` (`Update`), `API/Data/HorizonteDbContext.cs` (tokens), `API/Errors/ApiErrors.cs` (`ConflictExceptionHandler`) | `IT/PaymentCommitmentTests.cs`: `Second_update_with_the_same_version_gets_409`, `A_payment_that_read_the_installment_before_another_one_paid_it_saves_nothing` |
+| 3. Lista paginada, filtrada y ordenada sin N+1 | `API/Controllers/PaymentCommitmentsController.cs` (`List`) | `IT/PaymentCommitmentListTests.cs`: `Runs_the_same_number_of_sql_statements_with_1_and_with_50_records`, `Returns_the_requested_page_and_the_total`, `Filters_by_text_category_and_priority`, `Sorts_on_the_server_in_both_directions`, `Sorts_text_the_way_a_person_expects`, `Blank_parameters_use_the_defaults` |
+| 4. Un solo formato de error con errores por campo | `API/Errors/ApiErrors.cs`, anotaciones en `API/Controllers` | `IT/ErrorFormatTests.cs`, `IT/IncomeTests.cs`: `Empty_form_gets_one_error_per_field` |
+| 5. JWT con dos roles y aislamiento | `API/Auth/JwtTokens.cs`, `[Authorize(Roles = ...)]` en `CategoriesController` y `UsersController` | `IT/AdminOnlyTests.cs`: `Regular_user_gets_403`, `Admin_can_create_rename_and_delete_a_category`; `IT/AuthTests.cs`: `Deactivated_user_loses_access_even_with_a_valid_token`; `IT/IncomeTests.cs`: `Another_user_cannot_see_change_or_delete_it`; `IT/PaymentCommitmentTests.cs`: `Another_user_cannot_see_change_pay_or_delete_it` |
+| 6. Esquema solo por migraciones | `API/Data/Migrations`, `API/Program.cs` (`MigrateAsync`) | `IT/DatabaseTests.cs`: `Schema_comes_from_migrations_and_matches_the_model` |
+| 7. Integración con PostgreSQL real | `IT/ApiFactory.cs` (Testcontainers, misma imagen que Compose) | Todos los de `IT`, incluido el flujo de la proyección en `IT/ForecastTests.cs`: `Builds_the_90_day_forecast_from_saved_incomes_and_installments` |
+| 8. Un solo comando | `docker-compose.yml`, `Dockerfile` de `backend` y `frontend`, `API/Data/DemoData.cs` | `IT/DatabaseTests.cs`: `Sample_data_shows_a_risk_week_for_the_test_user` (datos); el comando se comprueba ejecutándolo desde cero |
+
+La regla central está en `API/Forecasting/ForecastService.cs` y sus casos límite en `tests/Horizonte.UnitTests/ForecastServiceTests.cs`.
+
+## Decisiones principales
+
+| Decisión | Por qué |
+| --- | --- |
+| Un solo proyecto de API, organizado en carpetas | El dominio es pequeño; se recorre rápido y se explica fácil. |
+| `ForecastService` puro (sin base de datos ni reloj) | La regla más importante se prueba en milisegundos y caso por caso. |
+| Monto seguro = el saldo más bajo de los 90 días | Gastar X hoy baja en X todos los días siguientes. |
+| El usuario informa su saldo actual | La proyección necesita un punto de partida y no hay conexión bancaria. |
+| Concurrencia con una columna `Version` | Se ve en la tabla y en el JSON; el `UPDATE` exige la versión que se vio. |
+| Todo endpoint exige sesión salvo `[AllowAnonymous]` | Olvidar un atributo deja el endpoint cerrado, no abierto. |
+| Un solo formato de error (ProblemDetails) y DataAnnotations | La web puede mostrar cada error junto a su campo. |
+| nginx sirve la web y reenvía `/api` | Un solo origen: no hace falta CORS. |
+
+El detalle de cada una y las alternativas descartadas están en [docs/decisiones.md](docs/decisiones.md).
+
+## Uso de IA
+
+**Herramientas:** Claude Code (modelos Claude de Anthropic), usado como par de programación en la terminal y el editor.
+
+**Para qué:** planificar los hitos, escribir código, tests y documentación, revisar el resultado con agentes independientes y probar la aplicación en Docker.
+
+**Un ejemplo real de algo que la IA sugirió y yo corregí:**
+
+> **PENDIENTE — completar por el autor con un ejemplo propio y verdadero.**

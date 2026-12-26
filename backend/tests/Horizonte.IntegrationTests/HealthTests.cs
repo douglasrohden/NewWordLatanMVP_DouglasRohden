@@ -1,10 +1,8 @@
 using System.Net;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Horizonte.IntegrationTests;
 
-public sealed class HealthTests(ApiFactory api) : IClassFixture<ApiFactory>
+public sealed class HealthTests(ApiFactory api)
 {
     [Fact]
     public async Task Returns_200_when_the_database_is_up()
@@ -13,21 +11,17 @@ public sealed class HealthTests(ApiFactory api) : IClassFixture<ApiFactory>
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
-}
 
-// Separate class because it must not depend on the database container.
-public sealed class HealthWithoutDatabaseTests
-{
     [Fact]
-    public async Task Returns_503_when_the_database_is_down()
+    public async Task Returns_503_when_the_database_goes_down()
     {
-        // Nothing listens on port 1, so the connection is refused.
-        const string unreachable = "Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=2";
+        // Its own API and container, because the other tests still need the shared one.
+        await using var ownApi = new ApiFactory();
+        await ownApi.InitializeAsync();
+        var client = ownApi.CreateClient();
+        await ownApi.StopDatabaseAsync();
 
-        await using var api = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder => builder.UseSetting("ConnectionStrings:Horizonte", unreachable));
-
-        var response = await api.CreateClient().GetAsync("/api/health", TestContext.Current.CancellationToken);
+        var response = await client.GetAsync("/api/health", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }

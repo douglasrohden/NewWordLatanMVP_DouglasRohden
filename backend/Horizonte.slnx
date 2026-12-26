@@ -4,5 +4,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Horizonte.IntegrationTests/Horizonte.IntegrationTests.csproj" />
+    <Project Path="tests/Horizonte.UnitTests/Horizonte.UnitTests.csproj" />
   </Folder>
 </Solution>

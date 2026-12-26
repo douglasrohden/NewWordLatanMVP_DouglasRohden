@@ -1,38 +1,1041 @@
+/* Horizonte: a deep blue sky, warm paper and the sun coming up over the horizon. */
+
 :root {
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
-  color: #1d2b30;
-  background: #f5f7f7;
+  color-scheme: light;
+
+  --paper: #f6f2ea;
+  --surface: #ffffff;
+  --ink: #191919;
+  --ink-soft: #666666;
+  --hairline: #e5dfd3;
+  --hairline-soft: #f0ece3;
+  --field-border: #cdc6b8;
+
+  --brand: #0e3d7e;
+  --brand-hover: #0f4a96;
+  --brand-wash: #eaf1fb;
+  --sky-top: #06193a;
+  --sun: #f2a600;
+
+  /* Status colors always come with an icon and a text, never alone. */
+  --critical: #dc3c3d;
+  --critical-wash: #fdeeee;
+  --critical-line: #f3c5c5;
+  --good: #006c10;
+  --good-wash: #e9f6eb;
+  --good-line: #c5e6ca;
+  --warning: #b97a00;
+  --warning-wash: #fff6de;
+  --warning-line: #f3dfa6;
+
+  /* Chart colors (BalanceChart.tsx): a pair checked for color-blind readers on a white surface. */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --chart-grid: #e7e7e7;
+  --chart-axis: #c2c2c2;
+
+  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --font-ui: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
-}
-
-main {
-  max-width: 40rem;
-  margin: 4rem auto;
-  padding: 0 1rem;
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
 }
 
 h1 {
   margin: 0;
-  color: #0f4c5c;
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 560;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
 }
 
-.status {
-  display: inline-block;
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+h3 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+p {
+  margin: 0 0 0.75rem;
+}
+
+a {
+  color: var(--brand);
+  font-weight: 500;
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.muted {
+  color: var(--ink-soft);
+}
+
+.empty {
+  margin: 0;
+  padding: 0.75rem 0;
+  color: var(--ink-soft);
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.splash {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+/* ---------- Frame: side menu and page area ---------- */
+
+.shell {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  min-height: 100vh;
+  background: linear-gradient(90deg, #1b64be 15rem, var(--paper) 15rem); /* the menu color goes down the whole page */
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 1.5rem 1rem;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--brand) 78%, #1b64be 100%);
+}
+
+/* The sun, just showing above the bottom edge of the menu. */
+.sidebar::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -8.25rem;
+  width: 10rem;
+  height: 10rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffd36b 0%, var(--sun) 55%, rgba(242, 166, 0, 0) 72%);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.sidebar :focus-visible {
+  outline-color: #fff;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+}
+
+.logo {
+  width: 2rem;
+  height: 2rem;
+}
+
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-top: 2rem;
+}
+
+.sidebar nav a {
   padding: 0.5rem 0.75rem;
-  border-radius: 0.375rem;
-  background: #e3e8ea;
+  border-left: 3px solid transparent;
+  border-radius: 0 8px 8px 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-weight: 500;
+  text-decoration: none;
 }
 
-.status.online {
-  background: #d7f0dd;
-  color: #14532d;
+.sidebar nav a:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
 }
 
-.status.offline {
-  background: #fbdcdc;
-  color: #7f1d1d;
+/* react-router adds the "active" class to the link of the current page. */
+.sidebar nav a.active {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  border-left-color: var(--sun);
+}
+
+.nav-heading {
+  margin: 1.25rem 0 0.25rem 0.85rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.account {
+  position: relative; /* stays above the sun */
+  z-index: 1;
+  margin-top: auto;
+  padding-bottom: 1.25rem;
+  font-size: 0.85rem;
+}
+
+.account p {
+  margin: 0;
+}
+
+.account-email {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.account-role {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.account .button {
+  margin-top: 0.6rem;
+}
+
+.content {
+  padding: 2.5rem clamp(1rem, 4vw, 3rem) 4rem;
+  background: linear-gradient(180deg, #fbf1dc 0, var(--paper) 16rem); /* morning light at the top */
+}
+
+.content > * {
+  max-width: 66rem;
+  animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.content > * + * {
+  margin-top: 1.25rem;
+}
+
+.content > :nth-child(2) {
+  animation-delay: 0.05s;
+}
+
+.content > :nth-child(3) {
+  animation-delay: 0.1s;
+}
+
+.content > :nth-child(4) {
+  animation-delay: 0.15s;
+}
+
+.content > :nth-child(n + 5) {
+  animation-delay: 0.2s;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.page-header p {
+  margin: 0.4rem 0 0;
+  font-size: 1.05rem;
+  color: var(--ink-soft);
+}
+
+/* ---------- Cards ---------- */
+
+.card {
+  padding: 1.25rem 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+}
+
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+.card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.card-heading h2 {
+  margin: 0;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 2rem;
+  padding: 1.75rem 2rem;
+  background:
+    radial-gradient(40rem 12rem at 88% 125%, rgba(242, 166, 0, 0.2), rgba(242, 166, 0, 0) 65%),
+    var(--surface);
+}
+
+/* The one big number of the panel. Same typeface as the rest, so it reads as data and not as decoration. */
+.hero-figure {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 3.5rem;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.hero .muted {
+  max-width: 34rem;
+  margin: 0;
+}
+
+.hero-warning {
+  max-width: 34rem;
+  margin: 0.6rem 0 0;
+  font-weight: 500;
+}
+
+.balance {
+  padding-left: 2rem;
+  border-left: 1px solid var(--hairline);
+}
+
+.balance-figure {
+  margin: 0.15rem 0 0.6rem;
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+.balance .field {
+  margin-bottom: 0.6rem;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.tile p {
+  margin: 0;
+}
+
+.tile-label {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.tile-value {
+  margin: 0.2rem 0 !important;
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+.tile .muted {
+  font-size: 0.85rem;
+}
+
+.tile .chip {
+  margin-top: 0.5rem;
+}
+
+/* ---------- Tables ---------- */
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+th {
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+
+td {
+  padding: 0.7rem 0.6rem;
+  border-bottom: 1px solid var(--hairline-soft);
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+tr.selected td {
+  background: var(--brand-wash);
+}
+
+.number {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums; /* digits of equal width, so the amounts line up */
+}
+
+.strong {
+  font-weight: 600;
+}
+
+td.actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.actions .button + .button {
+  margin-left: 0.25rem;
+}
+
+.sort {
+  all: unset;
+  cursor: pointer;
+}
+
+.sort:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.sort.active {
+  color: var(--ink);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+/* ---------- Forms ---------- */
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.field,
+.field label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+}
+
+.field-label {
+  font-weight: 500;
+}
+
+input,
+select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+input[type='checkbox'] {
+  width: 1.05rem;
+  height: 1.05rem;
+  padding: 0;
+  accent-color: var(--brand);
+}
+
+input:focus-visible,
+select:focus-visible {
+  outline-offset: 1px;
+  border-color: var(--brand);
+}
+
+select:disabled {
+  background: #f4f1ea;
+  color: var(--ink-soft);
+}
+
+.field.invalid input,
+.field.invalid select {
+  border-color: var(--critical);
+}
+
+.field-error {
+  font-size: 0.82rem;
+}
+
+.field-error::before {
+  content: '⚠ ';
+  color: var(--critical);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0.75rem;
+  font-weight: 500;
+}
+
+.card-heading .check {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.filters .field {
+  flex: 1 1 11rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--brand);
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.button:hover {
+  background: var(--brand-hover);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.button.secondary {
+  border-color: var(--field-border);
+  background: #fff;
+  color: var(--brand);
+}
+
+.button.secondary:hover:not(:disabled) {
+  border-color: var(--brand);
+  background: var(--brand-wash);
+}
+
+.button.quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-soft);
+}
+
+.button.quiet:hover {
+  background: var(--hairline-soft);
+  color: var(--ink);
+}
+
+.button.small {
+  padding: 0.3rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.button.on-dark {
+  border-color: rgba(255, 255, 255, 0.4);
+  background: transparent;
+  padding: 0.3rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+.button.on-dark:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* ---------- Messages ---------- */
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0 0 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: #f4f1ea;
+  font-size: 0.92rem;
+}
+
+.note p {
+  margin: 0 0 0.5rem;
+}
+
+.note > div > :last-child {
+  margin-bottom: 0;
+}
+
+.note.error {
+  border-color: var(--critical-line);
+  background: var(--critical-wash);
+}
+
+.note.error .note-icon {
+  color: var(--critical);
+}
+
+.note.warning {
+  border-color: var(--warning-line);
+  background: var(--warning-wash);
+}
+
+.note.warning .note-icon {
+  color: var(--warning);
+}
+
+.note.success {
+  border-color: var(--good-line);
+  background: var(--good-wash);
+}
+
+.note.success .note-icon {
+  color: var(--good);
+}
+
+.chip {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip.critical {
+  background: var(--critical-wash);
+  box-shadow: inset 0 0 0 1px var(--critical-line);
+}
+
+.chip.good {
+  background: var(--good-wash);
+  box-shadow: inset 0 0 0 1px var(--good-line);
+}
+
+.chip.neutral {
+  background: var(--hairline-soft);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+.risk-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.risk-list li {
+  display: flex;
+  gap: 0.7rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--critical-line);
+  border-radius: 10px;
+  background: var(--critical-wash);
+}
+
+.risk-list p {
+  margin: 0.1rem 0 0;
+  font-size: 0.92rem;
+}
+
+.risk-icon {
+  color: var(--critical);
+  font-size: 1.1rem;
+  line-height: 1.35;
+}
+
+/* ---------- Chart ---------- */
+
+.chart {
+  margin: 0 0 0.75rem;
+}
+
+.chart-scroll {
+  overflow-x: auto;
+}
+
+.chart-plot {
+  position: relative;
+  min-width: 40rem; /* on a narrow screen the chart scrolls sideways instead of shrinking until it is unreadable */
+  border-radius: 8px;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart-grid {
+  stroke: var(--chart-grid);
+}
+
+.chart-zero,
+.chart-crosshair {
+  stroke: var(--chart-axis);
+}
+
+.chart-tick {
+  fill: var(--ink-soft);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chart-area {
+  opacity: 0.1;
+}
+
+/* A ring in the surface color keeps a dot readable where it sits on top of a line. */
+.chart-dot {
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.chart-end-label {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.chart-risk {
+  fill: var(--critical);
+  opacity: 0.1;
+}
+
+.chart-tooltip {
+  position: absolute;
+  top: 0.5rem;
+  z-index: 1;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid rgba(11, 11, 11, 0.1);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 6px 20px rgba(25, 25, 25, 0.1);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.chart-tooltip p {
+  margin: 0;
+}
+
+.chart-tooltip-date {
+  margin-bottom: 0.2rem !important;
+  color: var(--ink-soft);
+}
+
+/* The box sits to the right of the day, or to the left in the second half so it never leaves the chart. */
+.chart-tooltip.after {
+  transform: translateX(0.75rem);
+}
+
+.chart-tooltip.before {
+  transform: translateX(calc(-100% - 0.75rem));
+}
+
+.line-key,
+.dot-key,
+.band-key {
+  display: inline-block;
+  margin-right: 0.4rem;
+  vertical-align: middle;
+}
+
+.line-key {
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+}
+
+.dot-key {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.band-key {
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  background: rgba(220, 60, 61, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(220, 60, 61, 0.35);
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.chart-hint {
+  margin-left: auto;
+}
+
+/* ---------- Login ---------- */
+
+.login {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.login-sky {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 3rem;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--brand) 58%, #2c6fc0 82%, #f0b24a 100%);
+}
+
+.login-tagline {
+  position: relative; /* stays above the sun */
+  z-index: 1;
+  max-width: 13em;
+  margin: auto 0 10rem;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.4vw, 3.25rem);
+  font-weight: 480;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+.sunrise {
+  position: absolute;
+  left: 50%;
+  bottom: -9rem;
+  width: 18rem;
+  height: 18rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffe08f 0%, var(--sun) 62%, #e78b12 100%);
+  box-shadow: 0 0 6rem 2rem rgba(242, 166, 0, 0.45);
+  transform: translateX(-50%);
+  animation: sunrise 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes sunrise {
+  from {
+    transform: translate(-50%, 7rem);
+  }
+}
+
+.login-panel {
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+}
+
+.login-form {
+  display: grid;
+  gap: 1rem;
+  width: min(22rem, 100%);
+}
+
+.login-form .note {
+  margin: 0;
+}
+
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 56rem) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    position: static;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    height: auto;
+    padding: 0.75rem 1rem;
+  }
+
+  .sidebar::after {
+    display: none;
+  }
+
+  .sidebar nav {
+    flex-flow: row wrap;
+    order: 3;
+    width: 100%;
+    margin-top: 0;
+  }
+
+  .sidebar nav a {
+    border-left: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 8px 8px 0 0;
+  }
+
+  .sidebar nav a.active {
+    border-bottom-color: var(--sun);
+  }
+
+  .nav-heading,
+  .account-role {
+    display: none;
+  }
+
+  .account {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0 0 0 auto;
+    padding: 0;
+  }
+
+  .account .button {
+    margin-top: 0;
+  }
+
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .hero-figure {
+    font-size: 3rem;
+  }
+
+  .balance {
+    padding: 1.25rem 0 0;
+    border-top: 1px solid var(--hairline);
+    border-left: 0;
+  }
+
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .login {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .login-sky {
+    min-height: 17rem;
+    padding: 1.5rem;
+  }
+
+  .login-tagline {
+    margin-bottom: 6rem;
+  }
+
+  .chart-hint {
+    margin-left: 0;
+  }
+
+  .shell {
+    background: none;
+  }
+
+  th,
+  td {
+    padding-inline: 0.3rem;
+  }
+
+  td.actions,
+  td.actions .button {
+    white-space: normal;
+  }
+
+  .chart-tick,
+  .chart-end-label {
+    font-size: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
