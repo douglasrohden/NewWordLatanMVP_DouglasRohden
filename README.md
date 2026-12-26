@@ -4,6 +4,8 @@ Planificador financiero que mira hacia adelante: reúne los ingresos esperados y
 
 Manual para quien usa la aplicación: [MANUAL.md](MANUAL.md). Decisiones técnicas: [docs/decisiones.md](docs/decisiones.md).
 
+**Demo en línea:** https://new-word-latan-mvp-douglas-rohden.vercel.app/ (entra con los [usuarios de prueba](#cómo-ejecutarlo)). La web y la API (.NET en un contenedor) corren en Vercel, con PostgreSQL en Neon. La primera visita después de un rato sin uso puede tardar unos segundos. Son datos de ejemplo que cualquiera puede cambiar; para evaluar el proyecto completo, usa `docker compose up --build`.
+
 ## Qué problema resuelve
 
 Las aplicaciones de presupuesto suelen mirar hacia atrás: clasifican lo que ya se gastó. Una persona o familia con ingresos fijos o irregulares necesita lo contrario: saber hoy si podrá cubrir lo que vence en las próximas semanas.
