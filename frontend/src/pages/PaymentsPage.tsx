@@ -146,14 +146,14 @@ export default function PaymentsPage() {
           ) : (
             <>
               <div className="table-scroll">
-                <table>
+                <table className="payments">
                   <thead>
                     <tr>
                       <SortHeader label="Descripción" column="description" query={query} onSort={sortBy} />
-                      <SortHeader label="Categoría" column="category" query={query} onSort={sortBy} />
-                      <SortHeader label="1.ª cuota" column="firstDueDate" query={query} onSort={sortBy} />
-                      <th>Pagadas</th>
-                      <SortHeader label="Prioridad" column="priority" query={query} onSort={sortBy} />
+                      <SortHeader label="Categoría" column="category" query={query} onSort={sortBy} secondary />
+                      <SortHeader label="1.ª cuota" column="firstDueDate" query={query} onSort={sortBy} secondary />
+                      <th className="secondary">Pagadas</th>
+                      <SortHeader label="Prioridad" column="priority" query={query} onSort={sortBy} secondary />
                       <SortHeader label="Total" column="totalAmount" query={query} onSort={sortBy} numeric />
                       <th />
                     </tr>
@@ -161,13 +161,20 @@ export default function PaymentsPage() {
                   <tbody>
                     {payments.data.items.map((payment) => (
                       <tr key={payment.id} className={open === payment.id ? 'selected' : undefined}>
-                        <td>{payment.description}</td>
-                        <td>{payment.categoryName}</td>
-                        <td>{formatDate(payment.firstDueDate)}</td>
                         <td>
+                          {payment.description}
+                          {/* On a phone the secondary columns are hidden, and this line replaces them */}
+                          <span className="phone-only muted">
+                            {payment.categoryName} · {formatDate(payment.firstDueDate)} · {payment.paidInstallments} de{' '}
+                            {payment.installmentCount} pagadas
+                          </span>
+                        </td>
+                        <td className="secondary">{payment.categoryName}</td>
+                        <td className="secondary">{formatDate(payment.firstDueDate)}</td>
+                        <td className="secondary">
                           {payment.paidInstallments} de {payment.installmentCount}
                         </td>
-                        <td>{priorityLabels[payment.priority]}</td>
+                        <td className="secondary">{priorityLabels[payment.priority]}</td>
                         <td className="number">{money(payment.totalAmount)}</td>
                         <td className="actions">
                           <button type="button" className="button secondary small" onClick={() => setOpen(payment.id)}>
@@ -202,15 +209,25 @@ export default function PaymentsPage() {
   )
 }
 
-type SortHeaderProps = { label: string; column: SortBy; query: ListQuery; onSort: (column: SortBy) => void; numeric?: boolean }
+type SortHeaderProps = {
+  label: string
+  column: SortBy
+  query: ListQuery
+  onSort: (column: SortBy) => void
+  numeric?: boolean
+  secondary?: boolean // hidden on a phone
+}
 
 // A column title that sorts the list when clicked: first ascending, then descending.
-function SortHeader({ label, column, query, onSort, numeric }: SortHeaderProps) {
+function SortHeader({ label, column, query, onSort, numeric, secondary }: SortHeaderProps) {
   const active = query.sortBy === column
   const ascending = query.sortDir === 'asc'
 
   return (
-    <th className={numeric ? 'number' : undefined} aria-sort={active ? (ascending ? 'ascending' : 'descending') : undefined}>
+    <th
+      className={numeric ? 'number' : secondary ? 'secondary' : undefined}
+      aria-sort={active ? (ascending ? 'ascending' : 'descending') : undefined}
+    >
       <button type="button" className={active ? 'sort active' : 'sort'} onClick={() => onSort(column)}>
         {label}
         <span aria-hidden="true">{active ? (ascending ? ' ▲' : ' ▼') : ' ↕'}</span>

@@ -1036,6 +1036,32 @@ select:disabled {
   }
 }
 
+.phone-only {
+  display: none;
+}
+
+/* The payments table has too many columns for a phone: the secondary ones move under the description,
+   so the name, the amount and the buttons fit without scrolling sideways. */
+@media (max-width: 46rem) {
+  .payments .secondary {
+    display: none;
+  }
+
+  .payments .phone-only {
+    display: block;
+    font-size: 0.8rem;
+  }
+
+  .payments td.actions .button {
+    display: block;
+    width: 100%;
+  }
+
+  .payments td.actions .button + .button {
+    margin: 0.35rem 0 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
