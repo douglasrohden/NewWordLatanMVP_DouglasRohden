@@ -67,6 +67,7 @@ Qué se eligió, por qué y qué se descartó.
 | **La versión viaja en el cuerpo del `PUT` y en la dirección del `DELETE`** (`?version=3`) | El formulario y la lista ya tienen el dato. Un `DELETE` no lleva cuerpo. | Cabeceras `ETag` / `If-Match`: correctas, pero más piezas para el mismo resultado. |
 | **El conflicto responde 409 con el formato único de error** | La web muestra el mensaje y ofrece recargar; nadie pisa el cambio de otro sin saberlo. | "El último gana": se pierden cambios en silencio. |
 | **Bloqueo optimista, no pesimista** | Los conflictos son raros (cada persona edita sus propios pagos) y no hay que mantener bloqueos abiertos mientras alguien llena un formulario. | `SELECT ... FOR UPDATE`: bloquea filas durante la edición. |
+| **Pagar una cuota también sube la versión del pago** | Una lista o un formulario abiertos antes del pago quedan desactualizados: **Eliminar** y **Guardar cambios** reciben 409. Como pagar no cambia los datos del formulario, **Cargar la versión actual** conserva lo que se estaba escribiendo. | Subir la versión solo al editar: una pestaña antigua podía borrar un pago con una cuota recién pagada. |
 
 ## Hito 7: lista paginada, filtrada y ordenada
 

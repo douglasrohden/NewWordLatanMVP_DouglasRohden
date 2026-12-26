@@ -107,9 +107,9 @@ Pulsa **Abrir** para ver sus cuotas.
 
 Puedes cambiar la descripción, la categoría y la prioridad, y pulsar **Guardar cambios**. El monto, la fecha y el número de cuotas no se cambian: si están mal, elimina el pago y créalo de nuevo. Si ya habías pagado alguna cuota, crea el nuevo solo con las que faltan (su total, cuántas son y el próximo vencimiento), porque lo pagado ya salió de tu saldo.
 
-**Eliminar** borra el pago con todas sus cuotas. Si el pago cambió después de que se cargó la lista (por ejemplo, lo guardaste en otra pestaña), no se borra: aparece un aviso y la lista se actualiza. Revísalo y, si todavía quieres borrarlo, pulsa **Eliminar** otra vez.
+**Eliminar** borra el pago con todas sus cuotas. Si el pago cambió después de que se cargó la lista (por ejemplo, lo guardaste o pagaste una cuota en otra pestaña), no se borra: aparece un aviso y la lista se actualiza. Revísalo y, si todavía quieres borrarlo, pulsa **Eliminar** otra vez.
 
-Si aparece **«Este pago cambió mientras lo editabas»**, alguien (o tú en otra pestaña) guardó antes. Pulsa **Cargar la versión actual**, revisa los datos y vuelve a hacer tu cambio.
+Si aparece **«Este pago cambió mientras lo editabas»**, alguien (o tú en otra pestaña) guardó antes o marcó una cuota como pagada. Pulsa **Cargar la versión actual**, revisa los datos y vuelve a hacer tu cambio.
 
 ![Aviso de cambio simultáneo](docs/screenshots/08-conflicto.png)
 

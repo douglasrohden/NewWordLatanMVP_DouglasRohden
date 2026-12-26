@@ -55,9 +55,10 @@ export function PaymentEditor({ id, categories, onChanged, onClose }: PaymentEdi
           </p>
           {notice ? <Note kind="success">{notice}</Note> : null}
 
-          {/* The key changes with the version, so after every save or reload the form starts from the saved data */}
+          {/* The form starts again when the saved data it edits changes. Paying an installment changes only the
+              version, so what was typed and not saved yet stays on screen. */}
           <PaymentEditForm
-            key={payment.version}
+            key={JSON.stringify([payment.description, payment.categoryId, payment.priority])}
             payment={payment}
             categories={categories}
             onSubmit={() => setNotice(undefined)}
@@ -188,7 +189,15 @@ function PaymentEditForm({ payment, categories, onSubmit, onSaved, onReload }: P
             <strong>Este pago cambió mientras lo editabas.</strong> Otra persona o pestaña guardó antes que tú, así que tus cambios no se
             guardaron.
           </p>
-          <button type="button" className="button secondary small" onClick={onReload}>
+          {/* If only the installments changed, the form is not restarted: the warning has to be closed here */}
+          <button
+            type="button"
+            className="button secondary small"
+            onClick={() => {
+              setConflict(false)
+              onReload()
+            }}
+          >
             Cargar la versión actual
           </button>
         </Note>

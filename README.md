@@ -1,6 +1,6 @@
 # Horizonte
 
-Planificador financiero que mira hacia adelante: reúne los ingresos esperados y los pagos futuros para que ningún vencimiento te tome por sorpresa.
+Aplicación de planificación financiera para registrar ingresos y pagos futuros y estimar el saldo diario de los próximos 90 días.
 
 Manual para quien usa la aplicación: [MANUAL.md](MANUAL.md). Decisiones técnicas: [docs/decisiones.md](docs/decisiones.md).
 
@@ -8,7 +8,7 @@ Manual para quien usa la aplicación: [MANUAL.md](MANUAL.md). Decisiones técnic
 
 ## Qué problema resuelve
 
-Las aplicaciones de presupuesto suelen mirar hacia atrás: clasifican lo que ya se gastó. Una persona o familia con ingresos fijos o irregulares necesita lo contrario: saber hoy si podrá cubrir lo que vence en las próximas semanas.
+El objetivo es detectar problemas de liquidez antes de un vencimiento. Por ejemplo, el saldo de fin de mes puede ser positivo aunque no alcance para pagar el alquiler antes del próximo sueldo.
 
 Horizonte responde cuatro preguntas:
 
@@ -59,9 +59,9 @@ Usuarios de prueba:
 | Admin | `admin@horizonte.local` | `Admin123!` |
 | Usuario | `usuario@horizonte.local` | `Usuario123!` |
 
-Las contraseñas y la clave del token que aparecen en este repositorio son solo para uso local.
+Las cuentas de ejemplo son públicas y se usan tanto en Docker como en la demo. No introduzcas datos financieros personales. La clave JWT del repositorio es de desarrollo; al desplegar se debe configurar una clave distinta.
 
-Los datos de ejemplo se calculan desde el día del primer arranque: antes de una demostración conviene empezar de cero. Para borrar los datos:
+Los datos de ejemplo se calculan desde el primer arranque. Para reiniciar una instalación local de prueba, puedes borrar su volumen de PostgreSQL. Este comando elimina los datos locales; no lo ejecutes si quieres conservarlos:
 
 ```bash
 docker compose down -v
@@ -125,7 +125,7 @@ Las rutas parten de `backend/`, salvo las marcadas como *raíz*. `API` es `src/H
 | Punto principal | Código | Test que lo demuestra |
 | --- | --- | --- |
 | 1. Transacción en dos tablas | `API/Services/PaymentCommitmentService.cs` (`CreateAsync`) | `IT/PaymentCommitmentTests.cs`: `Failure_while_saving_the_installments_leaves_nothing_saved`; `IT/PaymentAtomicityTests.cs`: `Failure_in_the_middle_of_the_create_request_leaves_nothing_saved` |
-| 2. Concurrencia optimista (409) | `API/Controllers/PaymentCommitmentsController.cs` (`Update`, `Delete`), `API/Data/HorizonteDbContext.cs` (tokens), `API/Errors/ApiErrors.cs` (`ConflictExceptionHandler`) | `IT/PaymentCommitmentTests.cs`: `Second_update_with_the_same_version_gets_409`, `Delete_with_an_old_version_gets_409_and_keeps_the_payment`, `A_payment_that_read_the_installment_before_another_one_paid_it_saves_nothing`; `IT/PaymentAtomicityTests.cs`: `A_payment_that_read_the_balance_before_another_one_changed_it_saves_nothing` |
+| 2. Concurrencia optimista (409) | `API/Controllers/PaymentCommitmentsController.cs` (`Update`, `Delete`), `API/Services/PaymentCommitmentService.cs` (`PayInstallmentAsync`), `API/Data/HorizonteDbContext.cs` (tokens), `API/Errors/ApiErrors.cs` (`ConflictExceptionHandler`) | `IT/PaymentCommitmentTests.cs`: `Second_update_with_the_same_version_gets_409`, `Delete_with_an_old_version_gets_409_and_keeps_the_payment`, `Delete_with_the_version_from_before_a_payment_gets_409`, `A_payment_that_read_the_installment_before_another_one_paid_it_saves_nothing`; `IT/PaymentAtomicityTests.cs`: `A_payment_that_read_the_balance_before_another_one_changed_it_saves_nothing` |
 | 3. Lista paginada, filtrada y ordenada sin N+1 | `API/Controllers/PaymentCommitmentsController.cs` (`List`) | `IT/PaymentCommitmentListTests.cs`: `Runs_the_same_number_of_sql_statements_with_1_and_with_50_records`, `Returns_the_requested_page_and_the_total`, `Filters_by_text_category_and_priority`, `Sorts_on_the_server_in_both_directions`, `Sorts_text_the_way_a_person_expects`, `Blank_parameters_use_the_defaults` |
 | 4. Un solo formato de error con errores por campo | `API/Errors/ApiErrors.cs`; DataAnnotations en las clases de petición de `API/Controllers` (`IncomeRequest`, `CreatePaymentCommitmentRequest`, ...) y validadores propios en `API/Validation` | `IT/ErrorFormatTests.cs`: `A_value_that_cannot_be_read_gets_an_error_on_its_field`, `Error_messages_are_in_spanish`, `Unknown_route_gets_404_in_the_same_format`; `IT/IncomeTests.cs`: `Empty_form_gets_one_error_per_field` |
 | 5. JWT con dos roles y aislamiento | `API/Auth/JwtTokens.cs`, `[Authorize(Roles = ...)]` en `CategoriesController` y `UsersController`; aislamiento: cada consulta parte de los datos del usuario (`OwnIncomes`, `OwnCommitments`, `ForecastController`, `PaymentCommitmentService.PayInstallmentAsync`) | `IT/AdminOnlyTests.cs`: `Regular_user_gets_403`, `Admin_can_create_rename_and_delete_a_category`; `IT/AuthTests.cs`: `Deactivated_user_loses_access_even_with_a_valid_token`; `IT/IncomeTests.cs`: `Another_user_cannot_see_change_or_delete_it`; `IT/PaymentCommitmentTests.cs`: `Another_user_cannot_see_change_pay_or_delete_it` |
@@ -135,7 +135,7 @@ Las rutas parten de `backend/`, salvo las marcadas como *raíz*. `API` es `src/H
 
 La regla central está en `API/Forecasting/ForecastService.cs` y sus casos límite en `tests/Horizonte.UnitTests/ForecastServiceTests.cs`.
 
-Para reproducir el conflicto, abre el mismo pago en dos pestañas antes de editarlo. Guarda una descripción distinta en cada una. La segunda petición recibe un 409. Al pulsar **Cargar la versión actual** verás el cambio de la primera pestaña. Al eliminar pasa lo mismo: si la lista de una pestaña muestra una versión anterior, **Eliminar** no borra el pago y avisa.
+Para reproducir el conflicto, abre el mismo pago en dos pestañas antes de editarlo. Guarda una descripción distinta en cada una. La segunda petición recibe un 409. Al pulsar **Cargar la versión actual** verás el cambio de la primera pestaña. Al eliminar pasa lo mismo: si la lista de una pestaña muestra una versión anterior, **Eliminar** no borra el pago y avisa. La versión también cambia al pagar una cuota, para evitar que una lista desactualizada permita borrar un pago que acaba de cambiar.
 
 La prueba del listado cuenta **tres sentencias SQL por petición**, tanto con 1 como con 50 pagos. Una comprueba que el usuario siga activo, otra cuenta los resultados y la tercera obtiene la página con las categorías y el número de cuotas pagadas.
 
@@ -144,7 +144,7 @@ La prueba del listado cuenta **tres sentencias SQL por petición**, tanto con 1 
 | Decisión | Por qué |
 | --- | --- |
 | Un solo proyecto de API, organizado en carpetas | El dominio es pequeño; se recorre rápido y se explica fácil. |
-| `ForecastService` puro (sin base de datos ni reloj) | La regla más importante se prueba en milisegundos y caso por caso. |
+| `ForecastService` puro (sin base de datos ni reloj) | Permite probar el cálculo con fechas y datos fijos sin iniciar PostgreSQL. |
 | «30 días» cuenta hoy como el primero | El saldo a 30 días y los próximos pagos terminan el mismo día (hoy + 29); 60 y 90 días siguen la misma regla. |
 | Monto seguro = el mayor entre cero y el saldo mínimo de los 90 días | Gastar X hoy baja en X el saldo de todos los días siguientes. Si ya hay un día en negativo, el panel muestra cero y una alerta. |
 | Lectura de la proyección con `RepeatableRead` | El saldo, los ingresos y las cuotas corresponden al mismo instante aunque se pague una cuota durante la consulta. |

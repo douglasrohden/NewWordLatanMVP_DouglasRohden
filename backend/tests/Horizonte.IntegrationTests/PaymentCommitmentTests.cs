@@ -195,6 +195,23 @@ public sealed class PaymentCommitmentTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.NoContent, current.StatusCode);
     }
 
+    // Paying changes the payment too: a tab that has not seen it cannot delete the payment.
+    [Fact]
+    public async Task Delete_with_the_version_from_before_a_payment_gets_409()
+    {
+        var (client, _) = await api.LoginAsNewUserAsync(balance: 500);
+        var created = await (await client.PostAsJsonAsync("/api/payment-commitments", await api.NewPaymentAsync(100, installments: 2), _cancel)).ReadAsync<PaymentCommitmentResponse>();
+        var url = $"/api/payment-commitments/{created.Id}";
+        await client.PostAsync($"{url}/installments/1/pay", null, _cancel);
+
+        var stale = await client.DeleteAsync($"{url}?version={created.Version}", _cancel);
+
+        await ProblemAssert.HasProblemAsync(stale, HttpStatusCode.Conflict);
+        var saved = await client.GetAsync<PaymentCommitmentResponse>(url);
+        Assert.Equal(created.Version + 1, saved.Version);
+        Assert.Equal([InstallmentStatus.Pagada, InstallmentStatus.Pendiente], saved.Installments.Select(i => i.Status));
+    }
+
     [Fact]
     public async Task Delete_without_a_version_gets_an_error_on_that_field()
     {

@@ -26,18 +26,19 @@ public class PaymentCommitmentService(HorizonteDbContext db)
         return commitment;
     }
 
-    // Marks the installment and takes the money out of the balance in a single save (one transaction).
-    // Status and balance are concurrency tokens: if another request changed either of them in the
-    // meantime, nothing is saved and the API answers 409.
+    // Marks the installment, takes the money out of the balance and raises the payment's version in a
+    // single save (one transaction). Status, balance and version are concurrency tokens: if another
+    // request changed one of them in the meantime, nothing is saved and the API answers 409.
     public async Task<PayResult> PayInstallmentAsync(int userId, int commitmentId, int number)
     {
-        var installment = await db.Installments.SingleOrDefaultAsync(i =>
+        var installment = await db.Installments.Include(i => i.PaymentCommitment).SingleOrDefaultAsync(i =>
             i.PaymentCommitmentId == commitmentId && i.Number == number && i.PaymentCommitment!.UserId == userId);
         if (installment is null) return PayResult.NotFound;
         if (installment.Status == InstallmentStatus.Pagada) return PayResult.AlreadyPaid;
 
         var user = await db.Users.SingleAsync(u => u.Id == userId);
         installment.Status = InstallmentStatus.Pagada;
+        installment.PaymentCommitment!.Version++; // a tab that has not seen this can no longer edit or delete it
         user.CurrentBalance -= installment.Amount;
         await db.SaveChangesAsync();
         return PayResult.Paid;
