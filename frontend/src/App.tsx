@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { BrowserRouter } from 'react-router'
 import { api, ApiError, errorMessage, getToken, setSessionExpiredHandler, setToken, TOKEN_KEY } from './api.ts'
 import { AuthContext } from './auth.ts'
+import { Note } from './components/ui.tsx'
 import LoginPage from './pages/LoginPage.tsx'
 import Shell from './Shell.tsx'
 import type { Me } from './types.ts'
@@ -10,6 +11,8 @@ export default function App() {
   // undefined: still checking a saved session. null: nobody is logged in.
   const [me, setMe] = useState<Me | null | undefined>(() => (getToken() ? undefined : null))
   const [notice, setNotice] = useState<string>()
+  // Set when the saved session could not be checked, for example because the server is down.
+  const [unreachable, setUnreachable] = useState<string>()
 
   useEffect(() => {
     // The API answers 401 when the token expired or the user was deactivated.
@@ -24,9 +27,9 @@ export default function App() {
         .get<Me>('/me')
         .then(setMe)
         .catch((problem: unknown) => {
-          // A 401 already left its own message. Anything else, such as a server that is down, must be said too.
-          if (!(problem instanceof ApiError && problem.status === 401)) setNotice(errorMessage(problem))
-          setMe(null)
+          // Only a 401 ends the session, and the handler above has already done it. After anything else the
+          // session is kept, so the person does not have to log in again when the server comes back.
+          if (!(problem instanceof ApiError && problem.status === 401)) setUnreachable(errorMessage(problem))
         })
     }
 
@@ -46,7 +49,19 @@ export default function App() {
     setMe(null)
   }
 
-  if (me === undefined) return <p className="splash">Cargando…</p>
+  if (me === undefined) {
+    if (!unreachable) return <p className="splash">Cargando…</p>
+    return (
+      <div className="splash">
+        <div>
+          <Note kind="error">{unreachable}</Note>
+          <button type="button" className="button" onClick={() => window.location.reload()}>
+            Reintentar
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   if (me === null) {
     return (

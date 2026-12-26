@@ -116,6 +116,11 @@ a {
   color: var(--ink-soft);
 }
 
+.splash > div {
+  padding: 1rem;
+  text-align: center;
+}
+
 /* ---------- Frame: side menu and page area ---------- */
 
 .shell {
