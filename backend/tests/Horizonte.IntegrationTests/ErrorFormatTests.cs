@@ -41,6 +41,24 @@ public sealed class ErrorFormatTests(ApiFactory api)
         Assert.Equal(["El valor 'abc' no es válido."], (await ProblemAssert.HasProblemAsync(badQuery, HttpStatusCode.BadRequest)).Errors["page"]);
     }
 
+    // A number between quotes is a wrong type like any other: it is not converted in silence.
+    [Fact]
+    public async Task A_number_written_as_text_gets_400_on_its_field()
+    {
+        var (client, _) = await api.LoginAsNewUserAsync();
+        var categoryId = await api.PaymentCategoryIdAsync();
+        object Payment(object totalAmount, object installmentCount) =>
+            new { description = "x", categoryId, totalAmount, firstDueDate = "2027-01-10", installmentCount, priority = "Esencial" };
+
+        var simulation = await client.PostAsJsonAsync("/api/forecast/simulate", new { incomeReductionPercent = "50" }, _cancel);
+        var amount = await client.PostAsJsonAsync("/api/payment-commitments", Payment("10", 1), _cancel);
+        var count = await client.PostAsJsonAsync("/api/payment-commitments", Payment(10, "1"), _cancel);
+
+        await ProblemAssert.HasFieldErrorsAsync(simulation, "incomeReductionPercent");
+        await ProblemAssert.HasFieldErrorsAsync(amount, "totalAmount");
+        await ProblemAssert.HasFieldErrorsAsync(count, "installmentCount");
+    }
+
     [Theory]
     [InlineData("1000000000000000")]
     [InlineData("10.555")]

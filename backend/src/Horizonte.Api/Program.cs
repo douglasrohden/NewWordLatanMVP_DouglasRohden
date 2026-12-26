@@ -42,7 +42,11 @@ builder.Services.AddControllers(options =>
         options.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider());
         ApiErrors.UseSpanishMessages(options.ModelBindingMessageProvider);
     })
-    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)))
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+        options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict; // "10" is text, not a number
+    })
     .ConfigureApiBehaviorOptions(options =>
     {
         // Same automatic 400 answer as always, after tidying up the errors of an unreadable body.
