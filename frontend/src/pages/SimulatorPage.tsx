@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { api, noErrors, toFormErrors } from '../api.ts'
 import type { FormErrors } from '../api.ts'
@@ -18,10 +18,19 @@ export default function SimulatorPage() {
   const [reduction, setReduction] = useState('20')
   const [errors, setErrors] = useState<FormErrors>(noErrors)
   const [result, setResult] = useState<Simulation>()
+  const revision = useRef(0)
+
+  // Editing the scenario also invalidates any answer still on its way.
+  function clearSimulation() {
+    revision.current++
+    setResult(undefined)
+    setErrors(noErrors)
+  }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    setResult(undefined) // the verdict of the previous attempt must not stay next to the new one
+    clearSimulation()
+    const submitted = revision.current
 
     // An empty percentage would be read as "no reduction", so it is stopped here.
     if (withLowerIncome && reduction.trim() === '') {
@@ -37,10 +46,9 @@ export default function SimulatorPage() {
           : null,
         incomeReductionPercent: withLowerIncome ? numberOrNull(reduction) : null,
       })
-      setResult(simulation)
-      setErrors(noErrors)
+      if (submitted === revision.current) setResult(simulation)
     } catch (error) {
-      setErrors(toFormErrors(error))
+      if (submitted === revision.current) setErrors(toFormErrors(error))
     }
   }
 
@@ -48,7 +56,7 @@ export default function SimulatorPage() {
     <>
       <PageHeader title="Simulador" lead="Prueba una decisión y mira su efecto antes de tomarla. Nada de lo que simules se guarda." />
 
-      <form className="card form" onSubmit={handleSubmit} noValidate>
+      <form className="card form" onSubmit={handleSubmit} onChange={clearSimulation} noValidate>
         <h2>¿Qué quieres probar?</h2>
 
         <label className="check">

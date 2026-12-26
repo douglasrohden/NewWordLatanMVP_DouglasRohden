@@ -10,6 +10,7 @@ public sealed class HealthTests(ApiFactory api)
         var response = await api.CreateClient().GetAsync("/api/health", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Healthy", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -23,6 +24,6 @@ public sealed class HealthTests(ApiFactory api)
 
         var response = await client.GetAsync("/api/health", TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        await ProblemAssert.HasProblemAsync(response, HttpStatusCode.ServiceUnavailable);
     }
 }

@@ -44,13 +44,14 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
   if (response.ok) return (response.status === 204 ? undefined : await response.json()) as T
 
-  // 502, 503 and 504 come from nginx when the API is down, so there is no ProblemDetails to read.
-  if (response.status >= 502 && response.status <= 504) throw new ApiError(response.status, UNREACHABLE)
-
   // Every error of the API has the same shape (ProblemDetails): "title", "detail" and, for a 400, "errors" by field.
-  const problem = await response.json().catch(() => ({}))
+  const problem = await response.json().catch(() => null)
   if (response.status === 401 && token) onSessionExpired()
-  throw new ApiError(response.status, problem.detail ?? problem.title ?? 'No se pudo completar la operación.', problem.errors)
+
+  // An answer without that shape did not come from the API: a proxy with the API down, or a host that only serves this page.
+  if (!problem?.title) throw new ApiError(response.status, UNREACHABLE)
+
+  throw new ApiError(response.status, problem.detail ?? problem.title, problem.errors)
 }
 
 export const api = {

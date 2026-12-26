@@ -1,8 +1,13 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 using Horizonte.Api.Controllers;
+using Horizonte.Api.Data;
 using Horizonte.Api.Forecasting;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Horizonte.IntegrationTests;
 
@@ -58,6 +63,40 @@ public sealed class ForecastTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task Paying_during_a_forecast_never_combines_the_old_balance_with_the_new_installments()
+    {
+        var (client, _, rentId) = await NewUserWithDataAsync();
+        var payment = new BeforeInstallmentsQuery(async () =>
+        {
+            var response = await client.PostAsync($"/api/payment-commitments/{rentId}/installments/1/pay", null, _cancel);
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        });
+        await using var forecastApi = api.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.ConfigureDbContext<HorizonteDbContext>(options => options.AddInterceptors(payment))));
+        var reader = forecastApi.CreateClient();
+        reader.DefaultRequestHeaders.Authorization = client.DefaultRequestHeaders.Authorization;
+
+        var during = await reader.GetAsync<ForecastResponse>(ForecastUrl);
+        var after = await client.GetAsync<ForecastResponse>(ForecastUrl);
+
+        Assert.Equal(1000, during.CurrentBalance);
+        Assert.Equal(-500, after.CurrentBalance);
+        Assert.Equal(1200, during.BalanceIn30Days);
+        Assert.Equal(during.BalanceIn30Days, after.BalanceIn30Days);
+    }
+
+    // Force the other request to finish between the two reads, without relying on timing.
+    private sealed class BeforeInstallmentsQuery(Func<Task> pay) : DbCommandInterceptor
+    {
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.Contains("FROM \"Installments\"")) await pay();
+            return result;
+        }
+    }
+
+    [Fact]
     public async Task A_paid_installment_leaves_the_forecast_and_the_balance()
     {
         var (client, _, rentId) = await NewUserWithDataAsync();
@@ -107,6 +146,36 @@ public sealed class ForecastTests(ApiFactory api)
 
         Assert.Equal(commitmentsBefore, await api.QueryAsync(db => db.PaymentCommitments.CountAsync(c => c.UserId == userId)));
         Assert.Equal(1200, (await client.GetAsync<ForecastResponse>(ForecastUrl)).BalanceIn30Days);
+    }
+
+    [Fact]
+    public async Task Simulation_rejects_a_purchase_that_would_create_zero_value_installments()
+    {
+        var (client, _) = await api.LoginAsNewUserAsync();
+        var purchase = await api.NewPaymentAsync(0.05m, installments: 10);
+
+        var simulation = await client.PostAsJsonAsync("/api/forecast/simulate", new { purchase }, _cancel);
+        var creation = await client.PostAsJsonAsync("/api/payment-commitments", purchase, _cancel);
+
+        await ProblemAssert.HasFieldErrorsAsync(simulation, "purchase.totalAmount");
+        await ProblemAssert.HasFieldErrorsAsync(creation, "totalAmount");
+    }
+
+    [Fact]
+    public async Task Simulation_accepts_exactly_one_cent_per_installment()
+    {
+        var (client, _) = await api.LoginAsNewUserAsync(balance: 1);
+        var response = await client.PostAsJsonAsync("/api/forecast/simulate", new
+        {
+            today = "2027-01-01",
+            purchase = new { totalAmount = 0.03m, installmentCount = 3, firstDueDate = "2027-01-01" }
+        }, _cancel);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var simulation = await response.ReadAsync<SimulationResponse>();
+        Assert.Equal(0.99m, simulation.Simulated.BalanceIn30Days);
+        Assert.Equal(0.97m, simulation.Simulated.BalanceIn90Days);
+        Assert.Equal(1m, simulation.Current.BalanceIn90Days);
     }
 
     [Fact]

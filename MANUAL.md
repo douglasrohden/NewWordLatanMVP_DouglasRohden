@@ -31,7 +31,7 @@ La sesión dura 8 horas. Para salir antes, pulsa **Salir** en el menú. Las cuen
 
 ![El panel](docs/screenshots/02-panel.png)
 
-- **Monto seguro de hoy:** lo máximo que puedes gastar hoy sin que tu dinero quede bajo cero ningún día de los próximos 90. Si dice $0.00, es porque algún día ya te va a faltar dinero.
+- **Monto seguro de hoy:** lo máximo que puedes gastar hoy sin que tu dinero quede bajo cero ningún día de los próximos 90. Si dice $0.00, no te queda margen: algún día tu saldo llega a cero o queda en negativo. Si queda en negativo, lo verás en **Alertas de riesgo**.
 - **Saldo actual:** el dinero que tienes hoy. Es el punto de partida de todos los cálculos.
 - **Saldo proyectado a 30, 60 y 90 días:** cuánto tendrás en esas fechas.
 - **Alertas de riesgo:** las semanas en las que tu saldo queda en negativo y cuánto te faltaría.
@@ -46,6 +46,8 @@ Cuando el dinero que tienes no coincida con el **Saldo actual**:
 3. Pulsa **Guardar**.
 
 No sumes los ingresos que tengan fecha de hoy: la proyección ya los cuenta.
+
+Si el saldo cambió en otra pestaña mientras lo editabas, pulsa **Cargar el saldo actual**. Comprueba si ya se descontó alguna cuota antes de volver a editarlo.
 
 ![Actualizar el saldo](docs/screenshots/03-saldo.png)
 
@@ -66,7 +68,7 @@ Para corregir un ingreso pulsa **Editar**; para borrarlo, **Eliminar**.
 
 Si tus ingresos son irregulares, anota cada cobro que esperas como *Una sola vez*, con su fecha.
 
-Los ingresos con fecha anterior a hoy no se suman: ese dinero ya debe estar en tu saldo actual. Los de hoy sí se suman.
+Los cobros con fecha anterior a hoy no se suman: ese dinero ya debe estar en tu saldo actual. Los de hoy sí se suman. En un ingreso que se repite, las próximas repeticiones se cuentan aunque la primera fecha ya haya pasado.
 
 ## Anotar pagos
 
@@ -86,13 +88,15 @@ Para un gasto que se repite cada mes (alquiler, una suscripción), escribe el to
 
 Si el total no se divide exacto, la última cuota lleva los centavos que sobran.
 
+Cada cuota debe valer al menos un centavo. Para dividir un pago en 10 cuotas, por ejemplo, el total debe ser de 10 centavos o más. El simulador usa la misma regla.
+
 ### Buscar y ordenar tus pagos
 
 ![Lista de pagos](docs/screenshots/06-pagos.png)
 
 - Para buscar, escribe parte de la descripción y pulsa **Buscar**.
 - Para filtrar, elige una **Categoría** o una **Prioridad**. **Quitar filtros** vuelve a mostrar todo.
-- Para ordenar, pulsa el título de una columna. Si lo pulsas otra vez, el orden se invierte.
+- Para ordenar, pulsa el título de una columna con flechas. Si lo pulsas otra vez, el orden se invierte.
 - Se muestran 10 pagos por página; usa **Anterior** y **Siguiente**.
 
 ### Ver, cambiar y borrar un pago
@@ -123,7 +127,7 @@ Entra en **Línea de tiempo** para ver los 90 días.
 
 - El gráfico muestra tu saldo día por día. Las franjas rojas son semanas en riesgo.
 - Pasa el cursor sobre el gráfico (o usa las flechas del teclado) para ver cada día.
-- La tabla de abajo muestra los días en que entra o sale dinero. Desmarca **Solo días con movimientos** para verlos todos.
+- La tabla incluye hoy y los días en que entra o sale dinero. Desmarca **Solo días con movimientos** para verlos todos.
 
 Las cuotas que ya vencieron y no marcaste como pagadas se cuentan en el día de hoy.
 
@@ -131,13 +135,13 @@ Las cuotas que ya vencieron y no marcaste como pagadas se cuentan en el día de 
 
 Entra en **Simulador**. Puedes probar una compra, una reducción de ingresos o las dos a la vez.
 
-1. Para una compra: deja marcado **Comprar algo en cuotas** y escribe el monto, el número de cuotas y la fecha de la primera.
-2. Para ganar menos: marca **Ganar menos durante los próximos 30 días** y escribe el porcentaje.
+1. Para una compra: deja marcado **Comprar algo en cuotas** y escribe el monto, el número de cuotas y la fecha de la primera. Si no quieres simular una compra, desmárcalo.
+2. Para ganar menos, marca **Ganar menos durante los próximos 30 días** y escribe el porcentaje. Para cada ingreso mensual se reduce solo el próximo cobro si llega entre hoy y la fecha de dentro de 30 días, inclusive. Para los demás ingresos se cuentan 30 días empezando hoy.
 3. Pulsa **Simular**.
 
 ![Resultado del simulador](docs/screenshots/10-simulador.png)
 
-Verás tu plan actual al lado del resultado. **Nada de lo que simules se guarda.**
+Verás tu plan actual al lado del resultado. Si cambias un dato, el resultado desaparece. Pulsa **Simular** de nuevo para calcularlo con los cambios. **Nada de lo que simules se guarda.**
 
 ## Para administradores
 
@@ -151,7 +155,7 @@ Son los grupos que todos los usuarios pueden elegir. Escribe el **Nombre**, elig
 
 ### Usuarios
 
-**Desactivar** impide que una persona entre (su sesión abierta se cierra). Sus datos se conservan y puedes volver a **Activar** su cuenta. No puedes desactivar la tuya.
+**Desactivar** impide que una persona entre. Si ya tenía una sesión abierta, la aplicación le pedirá que vuelva a entrar cuando intente consultar o guardar datos mientras su cuenta esté desactivada. Sus datos se conservan y puedes volver a **Activar** su cuenta. No puedes desactivar la tuya.
 
 ![Usuarios](docs/screenshots/12-usuarios.png)
 
@@ -164,7 +168,7 @@ Son los grupos que todos los usuarios pueden elegir. Escribe el **Nombre**, elig
 | *Revisa los campos marcados.* | Falta un dato o está mal. | Mira el texto que aparece debajo de cada campo marcado. |
 | *No se pudo conectar con el servidor.* | La aplicación no está en marcha o falló la red. | Comprueba tu conexión; si la instalación es tuya, vuelve a iniciarla. |
 | *Este pago cambió mientras lo editabas.* | Se guardó otro cambio antes que el tuyo. | Pulsa **Cargar la versión actual** y repite tu cambio. |
-| *No se puede completar porque otros datos dependen de este registro.* | Intentaste borrar una categoría que se está usando. | Cambia primero los pagos o ingresos que la usan. |
+| *No se puede completar porque otros datos dependen de este registro.* | Intentaste borrar una categoría que se está usando. | Si la usan tus pagos o ingresos, cámbialos primero. Si la usan otras personas, no se puede eliminar, pero puedes renombrarla. |
 | *Ya existe un registro con esos datos.* | Ya hay una categoría con ese nombre. | Usa otro nombre. |
 | *Esta cuota ya está pagada.* | La marcaste antes, quizá en otra pestaña. | Recarga la página. |
-| El monto seguro es $0.00 | Con lo que anotaste, algún día te va a faltar dinero. | Mira las **Alertas de riesgo** y usa el **Simulador** para probar cambios. |
+| El monto seguro es $0.00 | No te queda margen: algún día tu saldo llega a cero o queda en negativo. | Si hay **Alertas de riesgo**, míralas y usa el **Simulador** para probar cambios. |

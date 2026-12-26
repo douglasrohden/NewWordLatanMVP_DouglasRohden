@@ -21,6 +21,7 @@ public static class ApiErrors
             413 => "La petición es demasiado grande",
             415 => "El formato de la petición no es válido",
             500 => "Ocurrió un error inesperado",
+            503 => "El servicio no está disponible",
             _ => context.ProblemDetails.Title
         };
 

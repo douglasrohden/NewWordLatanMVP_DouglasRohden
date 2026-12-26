@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { Link } from 'react-router'
-import { api, errorMessage, noErrors, toFormErrors } from '../api.ts'
+import { api, ApiError, errorMessage, noErrors, toFormErrors } from '../api.ts'
 import type { FormErrors } from '../api.ts'
 import { BalanceChart } from '../components/BalanceChart.tsx'
 import { RiskList } from '../components/RiskList.tsx'
@@ -47,7 +47,7 @@ export default function PanelPage() {
               ) : null}
             </div>
             {/* The key resets the form if the balance changes meanwhile, for example after paying an installment */}
-            <BalanceEditor key={forecast.currentBalance} balance={forecast.currentBalance} onSaved={reload} />
+            <BalanceEditor key={forecast.currentBalance} balance={forecast.currentBalance} onReload={reload} />
           </section>
 
           <section className="tiles" aria-label="Saldo proyectado">
@@ -134,18 +134,25 @@ function StatTile({ label, value, today }: { label: string; value: number; today
 }
 
 // The balance is the starting point of every calculation, so the user can correct it at any time.
-function BalanceEditor({ balance, onSaved }: { balance: number; onSaved: () => void }) {
+function BalanceEditor({ balance, onReload }: { balance: number; onReload: () => void }) {
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState('')
   const [errors, setErrors] = useState<FormErrors>(noErrors)
+  const [conflict, setConflict] = useState(false)
+
+  function closeAndReload() {
+    setEditing(false)
+    onReload()
+  }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (conflict) return
     try {
-      await api.put('/me/balance', { currentBalance: numberOrNull(text) })
-      setEditing(false)
-      onSaved()
+      await api.put('/me/balance', { currentBalance: numberOrNull(text), previousBalance: balance })
+      closeAndReload()
     } catch (error) {
+      setConflict(error instanceof ApiError && error.status === 409)
       setErrors(toFormErrors(error))
     }
   }
@@ -161,6 +168,7 @@ function BalanceEditor({ balance, onSaved }: { balance: number; onSaved: () => v
           onClick={() => {
             setText(String(balance))
             setErrors(noErrors)
+            setConflict(false)
             setEditing(true)
           }}
         >
@@ -178,7 +186,13 @@ function BalanceEditor({ balance, onSaved }: { balance: number; onSaved: () => v
       <p className="muted">No sumes los ingresos con fecha de hoy: la proyección ya los cuenta.</p>
       {errors.message && !errors.fields.currentBalance ? <Note kind="error">{errors.message}</Note> : null}
       <div className="button-row">
-        <button className="button small">Guardar</button>
+        {conflict ? (
+          <button type="button" className="button small" onClick={closeAndReload}>
+            Cargar el saldo actual
+          </button>
+        ) : (
+          <button className="button small">Guardar</button>
+        )}
         <button type="button" className="button secondary small" onClick={() => setEditing(false)}>
           Cancelar
         </button>

@@ -1017,12 +1017,17 @@ select:disabled {
 
   th,
   td {
-    padding-inline: 0.3rem;
+    padding-inline: 0.25rem;
   }
 
   td.actions,
   td.actions .button {
     white-space: normal;
+  }
+
+  td.actions .button {
+    padding-inline: 0.6rem;
+    border-radius: 10px; /* a label on two lines does not fit a pill shape */
   }
 
   .chart-tick,

@@ -23,14 +23,14 @@ Qué se eligió, por qué y qué se descartó.
 | **Datos de ejemplo solo con `SeedDemoData`** | Las contraseñas de prueba son públicas. Compose activa la opción; sin ella no se crea ningún usuario. | Sembrar siempre: dejaría cuentas conocidas en cualquier instalación. |
 | **Enums guardados como texto** | Una tabla se entiende con solo leerla y reordenar el enum no cambia datos. | Números: ocupan menos, pero no se explican solos. |
 | **`PasswordHasher` de ASP.NET Core** | Viene con el framework: PBKDF2 con sal distinta por usuario. | Escribir un hash propio o sumar otra biblioteca. |
-| **Un contenedor PostgreSQL para todos los tests** | Arranca una sola vez. Cada test crea sus propios usuarios, así que no se pisan. | Un contenedor por clase: más lento sin probar nada más. |
+| **Un contenedor PostgreSQL compartido por los tests** | Arranca una sola vez. Los tests que escriben usan sus propios usuarios, así que no se pisan; solo el que detiene la base levanta otro contenedor. | Un contenedor por clase: más lento sin probar nada más. |
 
 ## Hito 3: autenticación y roles
 
 | Decisión | Por qué | Alternativa descartada |
 | --- | --- | --- |
 | **JWT firmado con una clave simétrica (HS256), válido 8 horas** | Una sola API emite y valida, así que una clave compartida alcanza. | Claves asimétricas o un servidor de identidad: sirven cuando hay varios servicios. |
-| **Todo requiere sesión salvo lo marcado con `[AllowAnonymous]`** | Olvidar un atributo deja el endpoint cerrado, no abierto. | Poner `[Authorize]` en cada controlador. |
+| **Los controladores exigen sesión salvo lo marcado con `[AllowAnonymous]`** | Olvidar un atributo deja el endpoint cerrado, no abierto. `/api/health` es público porque lo usan Compose y el monitoreo. | Poner `[Authorize]` en cada controlador. |
 | **Cada petición comprueba que el usuario siga activo** | Desactivar a alguien surte efecto al instante, sin esperar a que venza su token. Cuesta una consulta corta por petición. | Confiar solo en el token: el usuario desactivado seguiría entrando hasta 8 horas. |
 | **Un solo formato de error: ProblemDetails** | `AddProblemDetails` y `UseStatusCodePages` cubren 401, 403 y 404; un manejador convierte los conflictos de la base en 409. Los títulos en español se definen en un único lugar (`ApiErrors`). | Armar la respuesta de error a mano en cada endpoint. |
 | **DataAnnotations para validar** | Viene con el framework y `[ApiController]` responde 400 con los errores por campo sin código extra. | FluentValidation: otra dependencia para reglas que aquí son sencillas. |
@@ -72,11 +72,11 @@ Qué se eligió, por qué y qué se descartó.
 
 | Decisión | Por qué | Alternativa descartada |
 | --- | --- | --- |
-| **Dos sentencias SQL por lista: `COUNT` y la página** | La página se obtiene con una proyección (`Select`) que ya trae el nombre de la categoría y las cuotas pagadas. El test cuenta las sentencias con 1 y con 50 registros y exige el mismo número. | Cargar las entidades y recorrer sus relaciones: una consulta extra por fila (N+1). |
+| **Tres sentencias SQL por petición de lista** | Una comprueba que el usuario esté activo. Las otras dos son el `COUNT` y la página. La proyección con `Select` incluye la categoría y el número de cuotas pagadas. El test exige tres sentencias tanto con 1 como con 50 registros. | Cargar las relaciones de cada fila por separado provocaría el problema N+1. |
 | **Sin lazy loading** | Ninguna consulta se dispara sola al leer una propiedad; lo que se lee de la base está a la vista en el código. | Proxies de lazy loading: cómodos, pero esconden el N+1. |
 | **Orden con desempate por `Id`** | Si dos filas empatan, igual salen siempre en el mismo orden, así que una fila no se repite ni se pierde entre páginas. | Ordenar solo por la columna elegida. |
 | **`sortBy` y `sortDir` son enums** | Un valor desconocido recibe 400 con el error en su campo, y no se arma SQL a partir de texto libre. | Recibir el nombre de la columna como texto. |
-| **Búsqueda con `ILIKE` y comodines escapados** | No distingue mayúsculas y "%" o "_" se buscan como texto. | `LIKE` sin escapar: "100%" coincidiría con cualquier cosa que empiece por 100. |
+| **Búsqueda con `ILIKE` y comodines escapados** | No distingue mayúsculas y "%" o "_" se buscan como texto. | `LIKE` sin escapar: "100%" coincidiría con cualquier texto que contenga 100. |
 | **Tamaño de página de 1 a 100** | Nadie puede pedir toda la tabla de una vez. | Sin límite. |
 
 ## Hito 8: cálculo de la proyección
@@ -91,7 +91,7 @@ Qué se eligió, por qué y qué se descartó.
 | **Los ingresos con fecha pasada no cuentan** | Ese dinero ya forma parte del saldo actual que informa el usuario. | Sumarlos: contaría el mismo dinero dos veces. |
 | **Un ingreso con fecha de hoy sí se suma** | Se entiende que todavía no llegó; la web avisa que no se incluya al actualizar el saldo. | Contar desde mañana: un sueldo que llega hoy desaparecería de la proyección. |
 | **Quincenal = cada 15 días desde la fecha indicada; mensual = mismo día de cada mes** | Reglas simples y predecibles. Si el mes no tiene ese día (31), se usa el último día del mes. | Quincenas de calendario (15 y último día): más reglas para una diferencia de uno o dos días. |
-| **La reducción de ingresos del simulador abarca hoy y los 30 días siguientes** | Responde "¿y si este mes gano menos?" sin depender de en qué día del mes se pregunta, y en 31 días siempre cae un cobro mensual. | Mes calendario: el día 28 casi no quedaría nada que reducir. |
+| **Reducción de ingresos** | Para cada ingreso mensual se reduce solo el primer cobro entre hoy y el día 30, ambos inclusive. Para otras frecuencias se reducen los cobros de los días 0 a 29. Un sueldo que empieza dentro de 45 días queda intacto. | Con una ventana fija para los sueldos se pueden reducir dos cobros en febrero o saltarse el próximo en un mes de 31 días. |
 
 ## Hito 9: endpoints de proyección y simulador
 
@@ -99,12 +99,14 @@ Qué se eligió, por qué y qué se descartó.
 | --- | --- | --- |
 | **El navegador envía la fecha de hoy (`today`)** | "Hoy" depende de la zona horaria de la persona; el servidor corre en UTC. Si no llega, se usa la fecha UTC. | Zona horaria por usuario en el servidor: más datos y configuración para el mismo resultado. |
 | **El simulador reutiliza `ForecastService` y no guarda nada** | Carga los datos reales, agrega en memoria las cuotas de la compra hipotética o reduce los ingresos, y calcula de nuevo. La respuesta trae la proyección actual y la simulada para compararlas. | Guardar un borrador y borrarlo después: riesgo de dejar datos falsos. |
-| **La proyección se calcula en cada consulta** | Son tres consultas cortas y un cálculo de 90 días; siempre refleja los datos actuales. | Guardar la proyección: habría que invalidarla en cada cambio. |
+| **La proyección se calcula al consultar** | `ForecastController.LoadAsync` lee el saldo, los ingresos y las cuotas en una transacción corta con `RepeatableRead`. El cálculo de 90 días se hace después de cerrarla. | Con lecturas independientes, pagar 1500 entre dos consultas dejaba la proyección a 30 días en 2700 en vez de 1200. Lo reproduce `Paying_during_a_forecast_never_combines_the_old_balance_with_the_new_installments`. |
+| **La compra simulada y la real usan `InstallmentPlanRequest`** | Ambas requieren al menos un centavo por cuota. Un total de 0,05 en 10 cuotas da un error en el campo del monto. | Mantener validaciones distintas permitía simular cuotas de cero que luego era imposible guardar. |
+| **El simulador descarta resultados anteriores al editar** | Cada cambio invalida el resultado y las respuestas pendientes. | Mostrar el resultado anterior junto a un monto nuevo podía inducir a tomar una decisión con cifras equivocadas. |
 | **"Próximos pagos" = cuotas pendientes de los próximos 30 días, más las vencidas** | Es lo que la persona necesita decidir ahora. | Listar los 90 días: demasiado largo para un panel. |
 
 ## Después del hito 9: validación más estricta
 
-Al revisar la API antes de construir las pantallas aparecieron entradas que terminaban en un error 500 o en un mensaje en inglés. Se corrigieron en un commit aparte, con sus tests (`ErrorFormatTests`).
+Al revisar la API antes de construir las pantallas aparecieron entradas que terminaban en un error 500 o en un mensaje en inglés. Se corrigieron con sus tests (`ErrorFormatTests`).
 
 | Decisión | Por qué | Alternativa descartada |
 | --- | --- | --- |
@@ -135,7 +137,7 @@ Al revisar la API antes de construir las pantallas aparecieron entradas que term
 | --- | --- | --- |
 | **React con `fetch`, `useState` y un hook propio (`useApi`)** | Son pocas pantallas; todo el manejo de datos cabe en unas decenas de líneas que se pueden explicar. | Una biblioteca de datos o de estado global: más conceptos para un beneficio pequeño. |
 | **`react-router` para las secciones** | Cada pantalla tiene su dirección y el botón "atrás" funciona. | Cambiar de vista con una variable de estado. |
-| **Gráfico dibujado en SVG, sin biblioteca** | Es un solo tipo de gráfico (una o dos líneas) y así se controla cada detalle. La misma información está en tablas. | Una biblioteca de gráficos: cientos de KB para una línea. |
+| **Gráfico dibujado en SVG, sin biblioteca** | Es un solo tipo de gráfico (una o dos líneas) y así se controla cada detalle. Las cifras principales también están en tablas. | Una biblioteca de gráficos: cientos de KB para una línea. |
 | **Token guardado en `localStorage`** | La sesión sobrevive a recargar la página y el código es simple. El riesgo conocido (un script malicioso podría leerlo) se reduce porque React escapa el texto y no hay scripts de terceros. | Cookie `HttpOnly`: más segura, pero exige protección contra CSRF y más configuración. |
 | **Los errores de la API se muestran junto a cada campo** | La web usa los mismos nombres de campo que la API, así que no traduce nada. | Un único mensaje general. |
 | **Ante un 409 se ofrece "Cargar la versión actual"** | La persona ve que alguien guardó antes y decide con los datos actuales; nada se pisa. | Reintentar solo con la versión nueva: pisaría el cambio del otro. |
@@ -145,8 +147,8 @@ Al revisar la API antes de construir las pantallas aparecieron entradas que term
 
 | Decisión | Por qué | Alternativa descartada |
 | --- | --- | --- |
-| **Fechas relativas al día en que se arranca** | La semana en riesgo se ve siempre, sin importar cuándo se pruebe. Un test lo comprueba. | Fechas fijas: en pocas semanas quedarían todas en el pasado. |
-| **El usuario de ejemplo queda sin margen en su primera semana** | El alquiler y una cuota vencen antes de que llegue el sueldo: muestra para qué sirve la aplicación. | Datos sin ningún riesgo: las alertas no se verían. |
+| **Fechas relativas al día del primer arranque** | En una base nueva la semana en riesgo se ve siempre, sin importar qué día sea; un test lo comprueba. Para una demostración posterior se empieza de cero (`docker compose down -v`). | Fechas fijas: en pocas semanas quedarían todas en el pasado. |
+| **El usuario de ejemplo queda sin margen antes de cobrar** | El alquiler y una cuota vencen antes de que llegue el sueldo. Así se ve una alerta aunque el saldo a 30 días sea positivo. | Con datos sin riesgo la demostración ocultaría la alerta. |
 | **Se siembra en una sola transacción y solo si no hay usuarios** | No pueden quedar datos a medias y reiniciar no duplica nada. | Comprobar registro por registro. |
 
 ## Revisión final antes de entregar
@@ -159,4 +161,7 @@ Una revisión independiente del código y pruebas contra la aplicación en march
 | **Un parámetro vacío en la lista usa su valor por defecto** | `?sortBy=` en un enlace o formulario no es un error. | Responder 400. |
 | **El carácter nulo se rechaza en los textos** (`[NoNullCharacter]`) | PostgreSQL no puede guardarlo y la petición terminaba en un error 500. | Limpiarlo sin avisar. |
 | **Una petición que el servidor rechaza conserva su código** (por ejemplo, 413) | Antes se convertía en un 500. | Manejador de errores por defecto. |
+| **nginx responde el 413 con el formato de la API** | Rechaza los cuerpos de más de 1 MB antes de que lleguen a la API, y respondía con una página HTML en inglés. | Quitar el límite de nginx: los cuerpos enormes llegarían hasta la API. |
 | **Las pestañas siguen el inicio y el cierre de sesión** | Comparten la sesión guardada: una pestaña no puede mostrar datos de una persona y actuar como otra. | Una sesión por pestaña: habría que volver a entrar en cada una. |
+| **El formulario de saldo envía `previousBalance`** | Si otra pestaña ya descontó una cuota, la API devuelve 409 y la web ofrece recargar. El token de concurrencia de EF Core protege el intervalo entre la lectura en el servidor y la escritura. El campo es opcional para clientes anteriores. | Confiar solo en el token de EF Core dejaba sin proteger el tiempo que el formulario estuvo abierto antes de enviar la petición. |
+| **El estado de la base usa el mismo formato de error** | `/api/health` responde `Healthy` cuando funciona y devuelve 503 con `ProblemDetails` cuando falla la base. | La respuesta de error predeterminada era texto plano. |

@@ -16,6 +16,10 @@ public class BalanceRequest
     [Range(-999_999_999.0, 999_999_999.0, ErrorMessage = "El saldo está fuera del rango permitido.")]
     [TwoDecimals]
     public decimal? CurrentBalance { get; set; }
+
+    // The web sends the balance shown when editing started. Older clients may omit it.
+    [TwoDecimals]
+    public decimal? PreviousBalance { get; set; }
 }
 
 [ApiController]
@@ -33,6 +37,10 @@ public class MeController(HorizonteDbContext db) : ControllerBase
     public async Task<IActionResult> UpdateBalance(BalanceRequest request)
     {
         var user = await db.Users.SingleAsync(u => u.Id == User.GetUserId());
+        if (request.PreviousBalance is decimal previous && previous != user.CurrentBalance)
+            return Problem("El saldo cambió mientras lo editabas. Vuelve a cargarlo antes de guardar.", statusCode: StatusCodes.Status409Conflict);
+
+        // CurrentBalance is also a concurrency token for changes between this read and the UPDATE.
         user.CurrentBalance = request.CurrentBalance!.Value;
         await db.SaveChangesAsync();
         return NoContent();

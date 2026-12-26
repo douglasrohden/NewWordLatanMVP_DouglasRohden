@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Data;
 using Horizonte.Api.Auth;
 using Horizonte.Api.Data;
 using Horizonte.Api.Domain;
@@ -19,28 +20,12 @@ public record ForecastResponse(
 
 public record SimulationResponse(ForecastResponse Current, ForecastResponse Simulated);
 
-public class SimulatedPurchase
-{
-    [Required(ErrorMessage = "Escribe el monto total.")]
-    [Range(0.01, 999_999_999, ErrorMessage = "El monto debe ser mayor que cero.")]
-    [TwoDecimals]
-    public decimal? TotalAmount { get; set; }
-
-    [Required(ErrorMessage = "Escribe el número de cuotas.")]
-    [Range(1, 60, ErrorMessage = "Elige entre 1 y 60 cuotas.")]
-    public int? InstallmentCount { get; set; }
-
-    [Required(ErrorMessage = "Elige la fecha de la primera cuota.")]
-    [ReasonableDate]
-    public DateOnly? FirstDueDate { get; set; }
-}
-
 public class SimulationRequest
 {
     [ReasonableDate]
     public DateOnly? Today { get; set; }
 
-    public SimulatedPurchase? Purchase { get; set; }
+    public InstallmentPlanRequest? Purchase { get; set; }
 
     [Range(0.0, 100.0, ErrorMessage = "Escribe un porcentaje entre 0 y 100.")]
     public decimal? IncomeReductionPercent { get; set; }
@@ -90,6 +75,9 @@ public class ForecastController(HorizonteDbContext db, ForecastService forecasts
         var start = today ?? DateOnly.FromDateTime(DateTime.UtcNow);
         var lastDay = start.AddDays(ForecastService.HorizonDays - 1);
 
+        // A payment changes both balance and pending installments. Read all three queries at
+        // the same point in time, even if another request pays an installment between them.
+        await using var snapshot = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
         var balance = await db.Users.Where(u => u.Id == userId).Select(u => u.CurrentBalance).SingleAsync();
 
         var incomes = await db.Incomes.Where(i => i.UserId == userId)
@@ -103,6 +91,7 @@ public class ForecastController(HorizonteDbContext db, ForecastService forecasts
                 i.PaymentCommitmentId, i.PaymentCommitment!.Description, i.Number, i.PaymentCommitment.InstallmentCount, i.Amount, i.DueDate))
             .ToListAsync();
 
+        await snapshot.CommitAsync();
         return new ForecastData(start, balance, incomes, pending);
     }
 

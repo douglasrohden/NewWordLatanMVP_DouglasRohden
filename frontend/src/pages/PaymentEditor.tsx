@@ -77,7 +77,6 @@ export function PaymentEditor({ id, categories, onChanged, onClose }: PaymentEdi
                   <th>Cuota</th>
                   <th>Vence</th>
                   <th className="number">Monto</th>
-                  <th>Estado</th>
                   <th />
                 </tr>
               </thead>
@@ -87,9 +86,9 @@ export function PaymentEditor({ id, categories, onChanged, onClose }: PaymentEdi
                     <td>
                       {installment.number} de {payment.installmentCount}
                     </td>
-                    <td>{formatDate(installment.dueDate)}</td>
-                    <td className="number">{money(installment.amount)}</td>
+                    {/* the status sits next to the date, so the table also fits on a phone */}
                     <td>
+                      {formatDate(installment.dueDate)}{' '}
                       {installment.status === 'Pagada' ? (
                         <Chip kind="good">✓ Pagada</Chip>
                       ) : installment.dueDate < today ? (
@@ -98,6 +97,7 @@ export function PaymentEditor({ id, categories, onChanged, onClose }: PaymentEdi
                         <Chip kind="neutral">Pendiente</Chip>
                       )}
                     </td>
+                    <td className="number">{money(installment.amount)}</td>
                     <td className="actions">
                       {installment.status === 'Pendiente' ? (
                         <button type="button" className="button secondary small" onClick={() => pay(installment)}>

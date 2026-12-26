@@ -12,7 +12,10 @@ public static class ProblemAssert
         [HttpStatusCode.Unauthorized] = "Necesitas iniciar sesión",
         [HttpStatusCode.Forbidden] = "No tienes permiso para esta acción",
         [HttpStatusCode.NotFound] = "No encontramos lo que buscas",
-        [HttpStatusCode.Conflict] = "La operación entra en conflicto con los datos actuales"
+        [HttpStatusCode.MethodNotAllowed] = "Esa operación no existe para esta dirección",
+        [HttpStatusCode.Conflict] = "La operación entra en conflicto con los datos actuales",
+        [HttpStatusCode.UnsupportedMediaType] = "El formato de la petición no es válido",
+        [HttpStatusCode.ServiceUnavailable] = "El servicio no está disponible"
     };
 
     public static async Task<ValidationProblemDetails> HasProblemAsync(HttpResponseMessage response, HttpStatusCode expected)

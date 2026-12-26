@@ -1,3 +1,4 @@
+using System.Globalization;
 using Horizonte.Api.Domain;
 using Horizonte.Api.Forecasting;
 
@@ -9,6 +10,7 @@ public class ForecastServiceTests
     private readonly ForecastService _service = new();
 
     private static DateOnly Day(int offset) => Today.AddDays(offset);
+    private static DateOnly Date(string iso) => DateOnly.ParseExact(iso, "yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     [Fact]
     public void Without_movements_the_balance_stays_flat_for_90_days()
@@ -193,9 +195,34 @@ public class ForecastServiceTests
 
         Assert.Equal(600, forecast.Days[0].Income);
         Assert.Equal(600, forecast.Days[15].Income);
-        Assert.Equal(600, forecast.Days[30].Income);
+        Assert.Equal(1000, forecast.Days[30].Income);
+        Assert.Equal(5200, forecast.Days[^1].Balance);
+    }
+
+    [Theory]
+    [InlineData("2027-04-01", "2027-04-01")] // payday today in a 30-day month: May 1 stays whole
+    [InlineData("2027-05-02", "2027-06-01")] // the day after payday: the next one is 30 days away
+    [InlineData("2027-02-01", "2027-02-01")] // February: March 1, only 28 days later, stays whole
+    public void Earning_less_changes_a_monthly_salary_exactly_once(string today, string reducedPayday)
+    {
+        var salary = new ExpectedIncome(1000, new DateOnly(2027, 1, 1), Recurrence.Mensual);
+
+        var forecast = _service.Build(Date(today), 0, [salary], [], incomeReductionPercent: 40);
+
+        var reduced = Assert.Single(forecast.Days, day => day.Income == 600);
+        Assert.Equal(Date(reducedPayday), reduced.Date);
+        var nextPayday = reduced.Date.AddMonths(1);
+        Assert.Equal(1000, forecast.Days.Single(day => day.Date == nextPayday).Income);
+    }
+
+    [Fact]
+    public void Earning_less_does_not_touch_a_salary_that_starts_after_30_days()
+    {
+        var salary = new ExpectedIncome(1000, Day(45), Recurrence.Mensual);
+
+        var forecast = _service.Build(Today, 0, [salary], [], incomeReductionPercent: 40);
+
         Assert.Equal(1000, forecast.Days[45].Income);
-        Assert.Equal(4800, forecast.Days[^1].Balance);
     }
 
     [Fact]

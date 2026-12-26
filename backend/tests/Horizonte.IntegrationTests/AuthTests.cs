@@ -84,6 +84,24 @@ public sealed class AuthTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task A_stale_balance_form_cannot_undo_a_payment_in_another_tab()
+    {
+        var (client, _) = await api.LoginAsNewUserAsync(balance: 500);
+        var created = await client.PostAsJsonAsync("/api/payment-commitments", await api.NewPaymentAsync(100), _cancel);
+        var payment = await created.ReadAsync<PaymentCommitmentResponse>();
+        var paid = await client.PostAsync($"/api/payment-commitments/{payment.Id}/installments/1/pay", null, _cancel);
+        Assert.Equal(HttpStatusCode.NoContent, paid.StatusCode);
+
+        var stale = await client.PutAsJsonAsync("/api/me/balance", new { previousBalance = 500, currentBalance = 550 }, _cancel);
+
+        await ProblemAssert.HasProblemAsync(stale, HttpStatusCode.Conflict);
+        Assert.Equal(400, (await client.GetAsync<MeResponse>("/api/me")).CurrentBalance);
+        var retry = await client.PutAsJsonAsync("/api/me/balance", new { previousBalance = 400, currentBalance = 450 }, _cancel);
+        Assert.Equal(HttpStatusCode.NoContent, retry.StatusCode);
+        Assert.Equal(450, (await client.GetAsync<MeResponse>("/api/me")).CurrentBalance);
+    }
+
+    [Fact]
     public async Task Balance_can_be_updated()
     {
         var (client, _) = await api.LoginAsNewUserAsync();

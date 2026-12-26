@@ -5,6 +5,7 @@ using Horizonte.Api.Errors;
 using Horizonte.Api.Forecasting;
 using Horizonte.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -78,7 +79,12 @@ app.UseStatusCodePages(); // gives 401, 403 and 404 a ProblemDetails body too
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapHealthChecks("/api/health");
+app.MapHealthChecks("/api/health", new HealthCheckOptions
+{
+    ResponseWriter = (context, report) => context.Response.StatusCode == StatusCodes.Status200OK
+        ? context.Response.WriteAsync(report.Status.ToString())
+        : Results.Problem(statusCode: context.Response.StatusCode).ExecuteAsync(context)
+});
 app.MapControllers().RequireAuthorization(); // every controller needs a login unless it says [AllowAnonymous]
 
 app.Run();

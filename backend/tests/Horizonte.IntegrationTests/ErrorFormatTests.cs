@@ -86,6 +86,18 @@ public sealed class ErrorFormatTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task Wrong_method_and_unsupported_body_use_the_same_problem_format()
+    {
+        var (client, _) = await api.LoginAsNewUserAsync();
+
+        var wrongMethod = await client.DeleteAsync("/api/forecast", _cancel);
+        var unsupported = await client.PostAsync("/api/incomes", new StringContent("texto"), _cancel);
+
+        await ProblemAssert.HasProblemAsync(wrongMethod, HttpStatusCode.MethodNotAllowed);
+        await ProblemAssert.HasProblemAsync(unsupported, HttpStatusCode.UnsupportedMediaType);
+    }
+
+    [Fact]
     public async Task Unknown_route_gets_404_in_the_same_format()
     {
         var (client, _) = await api.LoginAsNewUserAsync();

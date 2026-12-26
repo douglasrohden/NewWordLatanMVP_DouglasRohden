@@ -17,9 +17,11 @@ public record Forecast(decimal SafeToSpendToday, List<ForecastDay> Days, List<Ri
 public class ForecastService
 {
     public const int HorizonDays = 90;
+    // "What if I earn less?" changes the next 30 days. A monthly income changes exactly once, on its next
+    // date: a fixed number of days would sometimes miss the salary and sometimes cut it twice.
     public const int IncomeReductionDays = 30;
 
-    // incomeReductionPercent is only for simulations: "what if I earn X% less during the next 30 days?"
+    // incomeReductionPercent is only for simulations (see IncomeReductionDays).
     public Forecast Build(DateOnly today, decimal currentBalance, IEnumerable<ExpectedIncome> incomes,
         IEnumerable<DuePayment> pendingPayments, decimal incomeReductionPercent = 0)
     {
@@ -28,11 +30,17 @@ public class ForecastService
         var paymentsByDay = new Dictionary<DateOnly, decimal>();
 
         foreach (var income in incomes)
-        foreach (var date in Occurrences(income, today, lastDay))
         {
-            var reduced = date <= today.AddDays(IncomeReductionDays); // 31 days always hold a monthly payday
-            var amount = reduced ? Math.Round(income.Amount * (100 - incomeReductionPercent) / 100, 2) : income.Amount;
-            incomeByDay[date] = incomeByDay.GetValueOrDefault(date) + amount;
+            var isNext = true; // the first date from today on
+            foreach (var date in Occurrences(income, today, lastDay))
+            {
+                var reduced = income.Recurrence == Recurrence.Mensual
+                    ? isNext && date <= today.AddDays(IncomeReductionDays) // the next payday can be 30 days away
+                    : date < today.AddDays(IncomeReductionDays);
+                var amount = reduced ? Math.Round(income.Amount * (100 - incomeReductionPercent) / 100, 2) : income.Amount;
+                incomeByDay[date] = incomeByDay.GetValueOrDefault(date) + amount;
+                isNext = false;
+            }
         }
 
         foreach (var payment in pendingPayments.Where(p => p.DueDate <= lastDay))

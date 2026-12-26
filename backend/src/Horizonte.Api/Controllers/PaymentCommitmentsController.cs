@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Horizonte.Api.Controllers;
 
-public class CreatePaymentCommitmentRequest
+public class CreatePaymentCommitmentRequest : InstallmentPlanRequest
 {
     [Required(ErrorMessage = "Escribe una descripción.")]
     [StringLength(120, ErrorMessage = "Usa 120 caracteres como máximo.")]
@@ -19,19 +19,6 @@ public class CreatePaymentCommitmentRequest
 
     [Required(ErrorMessage = "Elige una categoría.")]
     public int? CategoryId { get; set; }
-
-    [Required(ErrorMessage = "Escribe el monto total.")]
-    [Range(0.01, 999_999_999, ErrorMessage = "El monto debe ser mayor que cero.")]
-    [TwoDecimals]
-    public decimal? TotalAmount { get; set; }
-
-    [Required(ErrorMessage = "Elige la fecha del primer vencimiento.")]
-    [ReasonableDate]
-    public DateOnly? FirstDueDate { get; set; }
-
-    [Required(ErrorMessage = "Escribe el número de cuotas.")]
-    [Range(1, 60, ErrorMessage = "Elige entre 1 y 60 cuotas.")]
-    public int? InstallmentCount { get; set; }
 
     [Required(ErrorMessage = "Elige una prioridad.")]
     public Priority? Priority { get; set; }
@@ -165,8 +152,6 @@ public class PaymentCommitmentsController(HorizonteDbContext db, PaymentCommitme
     [HttpPost]
     public async Task<ActionResult<PaymentCommitmentResponse>> Create(CreatePaymentCommitmentRequest request)
     {
-        if (request.TotalAmount < request.InstallmentCount * 0.01m)
-            ModelState.AddModelError("totalAmount", "El monto es demasiado pequeño para ese número de cuotas.");
         if (!await IsPaymentCategoryAsync(request.CategoryId!.Value))
             ModelState.AddModelError("categoryId", "Elige una categoría de pago.");
         if (!ModelState.IsValid) return ValidationProblem(ModelState);

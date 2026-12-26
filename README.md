@@ -59,7 +59,7 @@ Usuarios de prueba:
 
 Las contraseñas y la clave del token que aparecen en este repositorio son solo para uso local.
 
-Para empezar de cero, borrando los datos:
+Los datos de ejemplo se calculan desde el día del primer arranque: antes de una demostración conviene empezar de cero. Para borrar los datos:
 
 ```bash
 docker compose down -v
@@ -78,7 +78,7 @@ El proyecto `Horizonte.UnitTests` prueba el cálculo de la proyección sin base 
 
 ## Cómo desarrollar sin reconstruir contenedores
 
-Requisitos: SDK de .NET 10, Node 22.12 o superior y Docker para la base de datos.
+Requisitos: SDK de .NET 10, Node 22.22 o superior y Docker para la base de datos.
 
 Si la aplicación completa está en marcha, detenla antes con `docker compose down`: usa los mismos puertos (3000 y 8080). Luego abre tres terminales en la raíz del repositorio, una para cada bloque:
 
@@ -111,27 +111,31 @@ dotnet ef migrations add NombreDelCambio --project src/Horizonte.Api -o Data/Mig
 
 | Carpeta | Contenido |
 | --- | --- |
-| `backend/src/Horizonte.Api` | API en ASP.NET Core con EF Core: `Domain` (modelo), `Forecasting` (cálculo), `Controllers`, `Services`, `Data` (contexto, migraciones, datos iniciales), `Auth`, `Errors` |
+| `backend/src/Horizonte.Api` | API en ASP.NET Core con EF Core: `Domain` (modelo), `Forecasting` (cálculo), `Controllers`, `Services`, `Data` (contexto, migraciones, datos iniciales), `Auth`, `Errors`, `Validation` |
 | `backend/tests` | Tests unitarios y de integración (xUnit) |
 | `frontend` | Interfaz en React, Vite y TypeScript; nginx la sirve en Docker |
 | `docs` | Decisiones técnicas y capturas del manual |
 
-## Punto principal → dónde se demuestra
+## Punto del núcleo → dónde se demuestra
 
-Las rutas parten de `backend/`. `API` es `src/Horizonte.Api` e `IT` es `tests/Horizonte.IntegrationTests`.
+Las rutas parten de `backend/`, salvo las marcadas como *raíz*. `API` es `src/Horizonte.Api` e `IT` es `tests/Horizonte.IntegrationTests`.
 
 | Punto principal | Código | Test que lo demuestra |
 | --- | --- | --- |
 | 1. Transacción en dos tablas | `API/Services/PaymentCommitmentService.cs` (`CreateAsync`) | `IT/PaymentCommitmentTests.cs`: `Failure_while_saving_the_installments_leaves_nothing_saved` |
 | 2. Concurrencia optimista (409) | `API/Controllers/PaymentCommitmentsController.cs` (`Update`), `API/Data/HorizonteDbContext.cs` (tokens), `API/Errors/ApiErrors.cs` (`ConflictExceptionHandler`) | `IT/PaymentCommitmentTests.cs`: `Second_update_with_the_same_version_gets_409`, `A_payment_that_read_the_installment_before_another_one_paid_it_saves_nothing` |
 | 3. Lista paginada, filtrada y ordenada sin N+1 | `API/Controllers/PaymentCommitmentsController.cs` (`List`) | `IT/PaymentCommitmentListTests.cs`: `Runs_the_same_number_of_sql_statements_with_1_and_with_50_records`, `Returns_the_requested_page_and_the_total`, `Filters_by_text_category_and_priority`, `Sorts_on_the_server_in_both_directions`, `Sorts_text_the_way_a_person_expects`, `Blank_parameters_use_the_defaults` |
-| 4. Un solo formato de error con errores por campo | `API/Errors/ApiErrors.cs`, anotaciones en `API/Controllers` | `IT/ErrorFormatTests.cs`, `IT/IncomeTests.cs`: `Empty_form_gets_one_error_per_field` |
-| 5. JWT con dos roles y aislamiento | `API/Auth/JwtTokens.cs`, `[Authorize(Roles = ...)]` en `CategoriesController` y `UsersController` | `IT/AdminOnlyTests.cs`: `Regular_user_gets_403`, `Admin_can_create_rename_and_delete_a_category`; `IT/AuthTests.cs`: `Deactivated_user_loses_access_even_with_a_valid_token`; `IT/IncomeTests.cs`: `Another_user_cannot_see_change_or_delete_it`; `IT/PaymentCommitmentTests.cs`: `Another_user_cannot_see_change_pay_or_delete_it` |
+| 4. Un solo formato de error con errores por campo | `API/Errors/ApiErrors.cs`; DataAnnotations en las clases de petición de `API/Controllers` (`IncomeRequest`, `CreatePaymentCommitmentRequest`, ...) y validadores propios en `API/Validation` | `IT/ErrorFormatTests.cs`: `A_value_that_cannot_be_read_gets_an_error_on_its_field`, `Error_messages_are_in_spanish`, `Unknown_route_gets_404_in_the_same_format`; `IT/IncomeTests.cs`: `Empty_form_gets_one_error_per_field` |
+| 5. JWT con dos roles y aislamiento | `API/Auth/JwtTokens.cs`, `[Authorize(Roles = ...)]` en `CategoriesController` y `UsersController`; aislamiento: cada consulta parte de los datos del usuario (`OwnIncomes`, `OwnCommitments`, `ForecastController`, `PaymentCommitmentService.PayInstallmentAsync`) | `IT/AdminOnlyTests.cs`: `Regular_user_gets_403`, `Admin_can_create_rename_and_delete_a_category`; `IT/AuthTests.cs`: `Deactivated_user_loses_access_even_with_a_valid_token`; `IT/IncomeTests.cs`: `Another_user_cannot_see_change_or_delete_it`; `IT/PaymentCommitmentTests.cs`: `Another_user_cannot_see_change_pay_or_delete_it` |
 | 6. Esquema solo por migraciones | `API/Data/Migrations`, `API/Program.cs` (`MigrateAsync`) | `IT/DatabaseTests.cs`: `Schema_comes_from_migrations_and_matches_the_model` |
 | 7. Integración con PostgreSQL real | `IT/ApiFactory.cs` (Testcontainers, misma imagen que Compose) | Todos los de `IT`, incluido el flujo de la proyección en `IT/ForecastTests.cs`: `Builds_the_90_day_forecast_from_saved_incomes_and_installments` |
-| 8. Un solo comando | `docker-compose.yml`, `Dockerfile` de `backend` y `frontend`, `API/Data/DemoData.cs` | `IT/DatabaseTests.cs`: `Sample_data_shows_a_risk_week_for_the_test_user` (datos); el comando se comprueba ejecutándolo desde cero |
+| 8. Un solo comando | `docker-compose.yml` y `frontend/Dockerfile` (*raíz*), `API/Dockerfile`, `API/Data/DemoData.cs` | `IT/DatabaseTests.cs`: `Sample_data_shows_a_risk_week_for_the_test_user`, `Seed_creates_one_user_per_role_and_runs_only_once`; `IT/AuthTests.cs`: `Test_users_can_log_in`. El comando se comprueba ejecutándolo desde cero |
 
 La regla central está en `API/Forecasting/ForecastService.cs` y sus casos límite en `tests/Horizonte.UnitTests/ForecastServiceTests.cs`.
+
+Para reproducir el conflicto, abre el mismo pago en dos pestañas antes de editarlo. Guarda una descripción distinta en cada una. La segunda petición recibe un 409. Al pulsar **Cargar la versión actual** verás el cambio de la primera pestaña.
+
+La prueba del listado cuenta **tres sentencias SQL por petición**, tanto con 1 como con 50 pagos. Una comprueba que el usuario siga activo, otra cuenta los resultados y la tercera obtiene la página con las categorías y el número de cuotas pagadas.
 
 ## Decisiones principales
 
@@ -139,10 +143,11 @@ La regla central está en `API/Forecasting/ForecastService.cs` y sus casos lími
 | --- | --- |
 | Un solo proyecto de API, organizado en carpetas | El dominio es pequeño; se recorre rápido y se explica fácil. |
 | `ForecastService` puro (sin base de datos ni reloj) | La regla más importante se prueba en milisegundos y caso por caso. |
-| Monto seguro = el saldo más bajo de los 90 días | Gastar X hoy baja en X todos los días siguientes. |
+| Monto seguro = el mayor entre cero y el saldo mínimo de los 90 días | Gastar X hoy baja en X el saldo de todos los días siguientes. Si ya hay un día en negativo, el panel muestra cero y una alerta. |
+| Lectura de la proyección con `RepeatableRead` | El saldo, los ingresos y las cuotas corresponden al mismo instante aunque se pague una cuota durante la consulta. |
 | El usuario informa su saldo actual | La proyección necesita un punto de partida y no hay conexión bancaria. |
 | Concurrencia con una columna `Version` | Se ve en la tabla y en el JSON; el `UPDATE` exige la versión que se vio. |
-| Todo endpoint exige sesión salvo `[AllowAnonymous]` | Olvidar un atributo deja el endpoint cerrado, no abierto. |
+| Todos los controladores exigen sesión salvo `[AllowAnonymous]` (`/api/health` es público) | Olvidar un atributo deja el endpoint cerrado, no abierto. |
 | Un solo formato de error (ProblemDetails) y DataAnnotations | La web puede mostrar cada error junto a su campo. |
 | nginx sirve la web y reenvía `/api` | Un solo origen: no hace falta CORS. |
 
@@ -150,10 +155,12 @@ El detalle de cada una y las alternativas descartadas están en [docs/decisiones
 
 ## Uso de IA
 
-**Herramientas:** Claude Code (modelos Claude de Anthropic), usado como par de programación en la terminal y el editor.
+**Claude Code (Anthropic)** se usó para planificar los hitos, escribir código, pruebas y documentación, revisar el resultado con agentes independientes y probar la aplicación en Docker.
 
-**Para qué:** planificar los hitos, escribir código, tests y documentación, revisar el resultado con agentes independientes y probar la aplicación en Docker.
+**Codex (OpenAI)** se usó para contrastar la aplicación con el enunciado, reproducir y corregir errores de concurrencia y validación, añadir pruebas de regresión y verificar los flujos en Docker y en el navegador.
 
-**Un ejemplo real de algo que la IA sugirió y yo corregí:**
+### Una corrección en el simulador
 
-> **PENDIENTE — completar por el autor con un ejemplo propio y verdadero.**
+La primera versión desarrollada con ayuda de IA aplicaba la reducción a todos los cobros desde hoy hasta 30 días después, ambos inclusive. El 1 de febrero, una simulación de un mes con un sueldo de 1000 y una reducción del 40 % dejaba **dos** sueldos en 600, el de febrero y el de marzo.
+
+La corrección en [ForecastService.cs](backend/src/Horizonte.Api/Forecasting/ForecastService.cs) aplica la reducción una sola vez por ingreso mensual si el próximo cobro llega como máximo 30 días después. Así, febrero queda en 600 y marzo en 1000. Para los demás ingresos se cuentan 30 días incluyendo hoy. La prueba `Earning_less_changes_a_monthly_salary_exactly_once` en [ForecastServiceTests.cs](backend/tests/Horizonte.UnitTests/ForecastServiceTests.cs) cubre febrero, un mes de 30 días y el día posterior al cobro.
