@@ -85,8 +85,9 @@ app.UseAuthorization();
 
 app.MapHealthChecks("/api/health", new HealthCheckOptions
 {
+    // JSON in both cases: {"status":"Healthy"} when it works and ProblemDetails when it does not.
     ResponseWriter = (context, report) => context.Response.StatusCode == StatusCodes.Status200OK
-        ? context.Response.WriteAsync(report.Status.ToString())
+        ? context.Response.WriteAsJsonAsync(new { status = report.Status.ToString() })
         : Results.Problem(statusCode: context.Response.StatusCode).ExecuteAsync(context)
 });
 app.MapControllers().RequireAuthorization(); // every controller needs a login unless it says [AllowAnonymous]
