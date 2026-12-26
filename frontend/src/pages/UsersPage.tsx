@@ -9,15 +9,19 @@ export default function UsersPage() {
   const { me } = useAuth()
   const { data: users, error, reload } = useApi<User[]>('/users')
   const [actionError, setActionError] = useState<string>()
+  const [busy, setBusy] = useState(false)
 
   async function setActive(user: User, active: boolean) {
     if (!active && !window.confirm(`¿Desactivar a ${user.email}? No podrá entrar hasta que lo actives de nuevo.`)) return
 
+    setBusy(true)
     try {
       await api.post(`/users/${user.id}/${active ? 'activate' : 'deactivate'}`)
       setActionError(undefined)
     } catch (problem) {
       setActionError(errorMessage(problem))
+    } finally {
+      setBusy(false)
     }
     reload()
   }
@@ -51,7 +55,7 @@ export default function UsersPage() {
                       {user.email === me.email ? (
                         <span className="muted">Tu cuenta</span>
                       ) : (
-                        <button type="button" className="button secondary small" onClick={() => setActive(user, !user.isActive)}>
+                        <button type="button" className="button secondary small" disabled={busy} onClick={() => setActive(user, !user.isActive)}>
                           {user.isActive ? 'Desactivar' : 'Activar'}
                         </button>
                       )}

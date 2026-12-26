@@ -25,6 +25,7 @@ export default function PaymentsPage() {
   // 'new' shows the form to create a payment; a number opens that payment.
   const [open, setOpen] = useState<number | 'new' | null>(null)
   const [deleteError, setDeleteError] = useState<string>()
+  const [busy, setBusy] = useState(false)
 
   // The server does the paging, the filtering and the sorting; the page only describes what it wants.
   const params = new URLSearchParams({ page: String(query.page), pageSize: String(PAGE_SIZE), sortBy: query.sortBy, sortDir: query.sortDir })
@@ -59,6 +60,7 @@ export default function PaymentsPage() {
   async function remove(payment: PaymentListItem) {
     if (!window.confirm(`¿Eliminar el pago "${payment.description}" con todas sus cuotas?`)) return
 
+    setBusy(true)
     try {
       // The version says which copy the user was looking at. If it changed since then, the API answers 409.
       await api.delete(`/payment-commitments/${payment.id}?version=${payment.version}`)
@@ -70,6 +72,8 @@ export default function PaymentsPage() {
           ? 'El pago cambió antes de que lo eliminaras, así que no se borró. La lista ya está actualizada: revísalo y, si todavía quieres borrarlo, pulsa Eliminar otra vez.'
           : errorMessage(problem),
       )
+    } finally {
+      setBusy(false)
     }
     payments.reload()
   }
@@ -169,7 +173,7 @@ export default function PaymentsPage() {
                           <button type="button" className="button secondary small" onClick={() => setOpen(payment.id)}>
                             Abrir
                           </button>
-                          <button type="button" className="button quiet small" onClick={() => remove(payment)}>
+                          <button type="button" className="button quiet small" disabled={busy} onClick={() => remove(payment)}>
                             Eliminar
                           </button>
                         </td>

@@ -15,17 +15,21 @@ export function PaymentEditor({ id, categories, onChanged, onClose }: PaymentEdi
   const { data: payment, error, reload } = useApi<Payment>(`/payment-commitments/${id}`)
   const [notice, setNotice] = useState<string>()
   const [payError, setPayError] = useState<string>()
+  const [busy, setBusy] = useState(false)
   const today = todayIso()
 
   async function pay(installment: Installment) {
     const question = `¿Marcar como pagada la cuota ${installment.number}? Se descontarán ${money(installment.amount)} de tu saldo.`
     if (!window.confirm(question)) return
 
+    setBusy(true)
     try {
       await api.post(`/payment-commitments/${id}/installments/${installment.number}/pay`)
       setPayError(undefined)
     } catch (problem) {
       setPayError(errorMessage(problem))
+    } finally {
+      setBusy(false)
     }
     reload()
     onChanged()
@@ -100,7 +104,7 @@ export function PaymentEditor({ id, categories, onChanged, onClose }: PaymentEdi
                     <td className="number">{money(installment.amount)}</td>
                     <td className="actions">
                       {installment.status === 'Pendiente' ? (
-                        <button type="button" className="button secondary small" onClick={() => pay(installment)}>
+                        <button type="button" className="button secondary small" disabled={busy} onClick={() => pay(installment)}>
                           Marcar como pagada
                         </button>
                       ) : null}

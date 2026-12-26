@@ -12,10 +12,12 @@ export default function CategoriesPage() {
   // Goes up after every save: a new key makes React build the form again, empty.
   const [saves, setSaves] = useState(0)
   const [deleteError, setDeleteError] = useState<string>()
+  const [busy, setBusy] = useState(false)
 
   async function remove(category: Category) {
     if (!window.confirm(`¿Eliminar la categoría "${category.name}"?`)) return
 
+    setBusy(true)
     try {
       await api.delete(`/categories/${category.id}`)
       setDeleteError(undefined)
@@ -23,6 +25,8 @@ export default function CategoriesPage() {
     } catch (problem) {
       // A category that is in use cannot be deleted: the API answers 409 and explains why.
       setDeleteError(errorMessage(problem))
+    } finally {
+      setBusy(false)
     }
     reload()
   }
@@ -66,7 +70,7 @@ export default function CategoriesPage() {
                         <button type="button" className="button secondary small" onClick={() => setEditing(category)}>
                           Renombrar
                         </button>
-                        <button type="button" className="button quiet small" onClick={() => remove(category)}>
+                        <button type="button" className="button quiet small" disabled={busy} onClick={() => remove(category)}>
                           Eliminar
                         </button>
                       </td>

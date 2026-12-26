@@ -14,16 +14,21 @@ export default function PanelPage() {
   const today = todayIso()
   const { data: forecast, error, reload } = useApi<Forecast>(`/forecast?today=${today}`)
   const [payError, setPayError] = useState<string>()
+  // While one payment is being saved, no other can be pressed: they all take money from the same balance.
+  const [busy, setBusy] = useState(false)
 
   async function pay(payment: UpcomingPayment) {
     const question = `¿Marcar como pagada la cuota ${payment.number} de "${payment.description}"? Se descontarán ${money(payment.amount)} de tu saldo.`
     if (!window.confirm(question)) return
 
+    setBusy(true)
     try {
       await api.post(`/payment-commitments/${payment.commitmentId}/installments/${payment.number}/pay`)
       setPayError(undefined)
     } catch (problem) {
       setPayError(errorMessage(problem))
+    } finally {
+      setBusy(false)
     }
     reload()
   }
@@ -96,7 +101,7 @@ export default function PanelPage() {
                         </td>
                         <td className="number">{money(payment.amount)}</td>
                         <td className="actions">
-                          <button type="button" className="button secondary small" onClick={() => pay(payment)}>
+                          <button type="button" className="button secondary small" disabled={busy} onClick={() => pay(payment)}>
                             Marcar como pagada
                           </button>
                         </td>
@@ -143,6 +148,7 @@ function BalanceEditor({ balance, onReload }: { balance: number; onReload: () =>
   const [text, setText] = useState('')
   const [errors, setErrors] = useState<FormErrors>(noErrors)
   const [conflict, setConflict] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   function closeAndReload() {
     setEditing(false)
@@ -152,12 +158,15 @@ function BalanceEditor({ balance, onReload }: { balance: number; onReload: () =>
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (conflict) return
+    setSaving(true)
     try {
       await api.put('/me/balance', { currentBalance: numberOrNull(text), previousBalance: balance })
       closeAndReload()
     } catch (error) {
       setConflict(error instanceof ApiError && error.status === 409)
       setErrors(toFormErrors(error))
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -195,7 +204,9 @@ function BalanceEditor({ balance, onReload }: { balance: number; onReload: () =>
             Cargar el saldo actual
           </button>
         ) : (
-          <button className="button small">Guardar</button>
+          <button className="button small" disabled={saving}>
+            Guardar
+          </button>
         )}
         <button type="button" className="button secondary small" onClick={() => setEditing(false)}>
           Cancelar

@@ -15,16 +15,20 @@ export default function IncomesPage() {
   // Goes up after every save: a new key makes React build the form again, empty.
   const [saves, setSaves] = useState(0)
   const [deleteError, setDeleteError] = useState<string>()
+  const [busy, setBusy] = useState(false)
 
   async function remove(income: Income) {
     if (!window.confirm(`¿Eliminar el ingreso "${income.description}"?`)) return
 
+    setBusy(true)
     try {
       await api.delete(`/incomes/${income.id}`)
       setDeleteError(undefined)
       if (editing?.id === income.id) setEditing(null)
     } catch (problem) {
       setDeleteError(errorMessage(problem))
+    } finally {
+      setBusy(false)
     }
     incomes.reload()
   }
@@ -79,7 +83,7 @@ export default function IncomesPage() {
                           <button type="button" className="button secondary small" onClick={() => setEditing(income)}>
                             Editar
                           </button>
-                          <button type="button" className="button quiet small" onClick={() => remove(income)}>
+                          <button type="button" className="button quiet small" disabled={busy} onClick={() => remove(income)}>
                             Eliminar
                           </button>
                         </td>
