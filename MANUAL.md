@@ -33,9 +33,9 @@ La sesión dura 8 horas. Para salir antes, pulsa **Salir** en el menú. Las cuen
 
 - **Monto seguro de hoy:** lo máximo que puedes gastar hoy sin que tu dinero quede bajo cero ningún día de los próximos 90. Si dice $0.00, no te queda margen: algún día tu saldo llega a cero o queda en negativo. Si queda en negativo, lo verás en **Alertas de riesgo**.
 - **Saldo actual:** el dinero que tienes hoy. Es el punto de partida de todos los cálculos.
-- **Saldo proyectado a 30, 60 y 90 días:** cuánto tendrás en esas fechas.
+- **Saldo proyectado a 30, 60 y 90 días:** cuánto tendrás al terminar cada plazo. Hoy cuenta como el primer día, y cada tarjeta muestra la fecha en la que termina su plazo.
 - **Alertas de riesgo:** las semanas en las que tu saldo queda en negativo y cuánto te faltaría.
-- **Próximos pagos:** lo que vence en los próximos 30 días y lo que ya venció sin pagar.
+- **Próximos pagos:** lo que vence en los próximos 30 días (contando hoy, hasta la misma fecha que la tarjeta de 30 días) y lo que ya venció sin pagar.
 
 ### Actualizar tu saldo
 

@@ -102,7 +102,7 @@ Qué se eligió, por qué y qué se descartó.
 | **La proyección se calcula al consultar** | `ForecastController.LoadAsync` lee el saldo, los ingresos y las cuotas en una transacción corta con `RepeatableRead`. El cálculo de 90 días se hace después de cerrarla. | Con lecturas independientes, pagar 1500 entre dos consultas dejaba la proyección a 30 días en 2700 en vez de 1200. Lo reproduce `Paying_during_a_forecast_never_combines_the_old_balance_with_the_new_installments`. |
 | **La compra simulada y la real usan `InstallmentPlanRequest`** | Ambas requieren al menos un centavo por cuota. Un total de 0,05 en 10 cuotas da un error en el campo del monto. | Mantener validaciones distintas permitía simular cuotas de cero que luego era imposible guardar. |
 | **El simulador descarta resultados anteriores al editar** | Cada cambio invalida el resultado y las respuestas pendientes. | Mostrar el resultado anterior junto a un monto nuevo podía inducir a tomar una decisión con cifras equivocadas. |
-| **"Próximos pagos" = cuotas pendientes de los próximos 30 días, más las vencidas** | Es lo que la persona necesita decidir ahora. | Listar los 90 días: demasiado largo para un panel. |
+| **"Próximos pagos" = cuotas pendientes de los próximos 30 días, más las vencidas** | Es lo que la persona necesita decidir ahora. "N días" cuenta hoy como el primero: la lista y el saldo a 30 días terminan el mismo día (hoy + 29). | Listar los 90 días: demasiado largo para un panel. |
 
 ## Después del hito 9: validación más estricta
 

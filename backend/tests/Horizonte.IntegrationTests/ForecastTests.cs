@@ -29,6 +29,25 @@ public sealed class ForecastTests(ApiFactory api)
         return (client, user.Id, (await rent.ReadAsync<PaymentCommitmentResponse>()).Id);
     }
 
+    // "N días" counts today as the first one, so the 30-day window ends on today + 29.
+    // Each window gets a payment on its last day and another one the day after.
+    [Fact]
+    public async Task Each_window_includes_its_last_day_and_not_the_next_one()
+    {
+        var (client, _) = await api.LoginAsNewUserAsync(balance: 1000);
+        var today = new DateOnly(2027, 1, 1);
+        foreach (var (daysAhead, amount) in new[] { (29, 1), (30, 2), (59, 4), (60, 8), (89, 16), (90, 32) })
+            await client.PostAsJsonAsync("/api/payment-commitments",
+                await api.NewPaymentAsync(amount, firstDueDate: $"{today.AddDays(daysAhead):yyyy-MM-dd}"), _cancel);
+
+        var forecast = await client.GetAsync<ForecastResponse>(ForecastUrl);
+
+        Assert.Equal(999, forecast.BalanceIn30Days); // only the payment of today + 29
+        Assert.Equal(993, forecast.BalanceIn60Days); // and those of today + 30 and today + 59
+        Assert.Equal(969, forecast.BalanceIn90Days); // and those of today + 60 and today + 89; today + 90 is outside
+        Assert.Equal([today.AddDays(29)], forecast.UpcomingPayments.Select(p => p.DueDate));
+    }
+
     [Fact]
     public async Task Builds_the_90_day_forecast_from_saved_incomes_and_installments()
     {

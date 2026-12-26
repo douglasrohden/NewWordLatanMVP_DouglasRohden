@@ -100,8 +100,10 @@ public class ForecastController(HorizonteDbContext db, ForecastService forecasts
         var forecast = forecasts.Build(data.Today, data.Balance, data.Incomes,
             data.Pending.Select(p => new DuePayment(p.Description, p.Amount, p.DueDate)), incomeReductionPercent);
 
-        // The panel shows what is due in the next 30 days, overdue installments included.
-        var upcoming = data.Pending.Where(p => p.DueDate < data.Today.AddDays(30)).OrderBy(p => p.DueDate).ToList();
+        // "N days" always counts today as the first one. The 30-day balance and the panel's list of upcoming
+        // payments end on the same day (today + 29). Overdue installments are in the list too.
+        var endOfThirtyDays = forecast.Days[29].Date;
+        var upcoming = data.Pending.Where(p => p.DueDate <= endOfThirtyDays).OrderBy(p => p.DueDate).ToList();
 
         return new ForecastResponse(
             data.Today, data.Balance, forecast.SafeToSpendToday,

@@ -51,9 +51,10 @@ export default function PanelPage() {
           </section>
 
           <section className="tiles" aria-label="Saldo proyectado">
-            <StatTile label="Saldo proyectado a 30 días" value={forecast.balanceIn30Days} today={forecast.currentBalance} />
-            <StatTile label="Saldo proyectado a 60 días" value={forecast.balanceIn60Days} today={forecast.currentBalance} />
-            <StatTile label="Saldo proyectado a 90 días" value={forecast.balanceIn90Days} today={forecast.currentBalance} />
+            {/* Today counts as the first day, so "30 días" ends on the day in position 29 */}
+            <StatTile label="Saldo proyectado a 30 días" until={forecast.days[29].date} value={forecast.balanceIn30Days} today={forecast.currentBalance} />
+            <StatTile label="Saldo proyectado a 60 días" until={forecast.days[59].date} value={forecast.balanceIn60Days} today={forecast.currentBalance} />
+            <StatTile label="Saldo proyectado a 90 días" until={forecast.days[89].date} value={forecast.balanceIn90Days} today={forecast.currentBalance} />
           </section>
 
           <section className="card">
@@ -63,7 +64,9 @@ export default function PanelPage() {
 
           <section className="card">
             <h2>Próximos pagos</h2>
-            <p className="muted">Cuotas pendientes de los próximos 30 días y las que ya vencieron.</p>
+            <p className="muted">
+              Cuotas pendientes hasta el {formatDate(forecast.days[29].date)} (30 días contando hoy) y las que ya vencieron.
+            </p>
             {payError ? <Note kind="error">{payError}</Note> : null}
             {forecast.upcomingPayments.length === 0 ? (
               <p className="empty">No tienes pagos pendientes en los próximos 30 días.</p>
@@ -118,12 +121,13 @@ export default function PanelPage() {
   )
 }
 
-function StatTile({ label, value, today }: { label: string; value: number; today: number }) {
+function StatTile({ label, until, value, today }: { label: string; until: string; value: number; today: number }) {
   const change = value - today
 
   return (
     <div className="card tile">
       <p className="tile-label">{label}</p>
+      <p className="muted">al {formatDate(until)}</p>
       <p className="tile-value">{money(value)}</p>
       <p className="muted">
         {change === 0 ? 'Igual que hoy' : `${change > 0 ? '↑' : '↓'} ${money(Math.abs(change))} ${change > 0 ? 'más' : 'menos'} que hoy`}

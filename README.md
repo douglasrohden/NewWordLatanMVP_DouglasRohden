@@ -145,6 +145,7 @@ La prueba del listado cuenta **tres sentencias SQL por petición**, tanto con 1 
 | --- | --- |
 | Un solo proyecto de API, organizado en carpetas | El dominio es pequeño; se recorre rápido y se explica fácil. |
 | `ForecastService` puro (sin base de datos ni reloj) | La regla más importante se prueba en milisegundos y caso por caso. |
+| «30 días» cuenta hoy como el primero | El saldo a 30 días y los próximos pagos terminan el mismo día (hoy + 29); 60 y 90 días siguen la misma regla. |
 | Monto seguro = el mayor entre cero y el saldo mínimo de los 90 días | Gastar X hoy baja en X el saldo de todos los días siguientes. Si ya hay un día en negativo, el panel muestra cero y una alerta. |
 | Lectura de la proyección con `RepeatableRead` | El saldo, los ingresos y las cuotas corresponden al mismo instante aunque se pague una cuota durante la consulta. |
 | El usuario informa su saldo actual | La proyección necesita un punto de partida y no hay conexión bancaria. |
