@@ -4,7 +4,7 @@ Planificador financiero que mira hacia adelante: reúne los ingresos esperados y
 
 Manual para quien usa la aplicación: [MANUAL.md](MANUAL.md). Decisiones técnicas: [docs/decisiones.md](docs/decisiones.md).
 
-**Demo en línea:** https://new-word-latan-mvp-douglas-rohden.vercel.app/ (entra con los [usuarios de prueba](#cómo-ejecutarlo)). La web y la API (.NET en un contenedor) corren en Vercel, con PostgreSQL en Neon. La primera visita después de un rato sin uso puede tardar unos segundos. Son datos de ejemplo que cualquiera puede cambiar; para evaluar el proyecto completo, usa `docker compose up --build`.
+**Demo en línea:** https://new-word-latan-mvp-douglas-rohden.vercel.app/ (entra con los [usuarios de prueba](#cómo-ejecutarlo)). La web y la API (.NET en un contenedor) corren en Vercel, con PostgreSQL en Neon. La primera visita después de un rato sin uso puede tardar unos segundos. Es un entorno de prueba, no de producción: cualquiera puede entrar con las cuentas de ejemplo y cambiar los datos. Para evaluar el proyecto completo, usa `docker compose up --build`.
 
 ## Qué problema resuelve
 
@@ -34,7 +34,7 @@ Horizonte responde cuatro preguntas:
 - Deshacer una cuota marcada como pagada por error.
 - Editar el monto o las fechas de un pago ya creado.
 - Pagos recurrentes sin fin (hoy se anotan como un número de cuotas, hasta 60).
-- Despliegue en producción: HTTPS y claves propias en lugar de las de desarrollo.
+- Un despliegue de producción real. La demo en línea es solo un entorno de prueba: faltan el registro de usuarios, el cambio de contraseña, cuentas propias en lugar de las de ejemplo y copias de seguridad.
 
 ## Cómo ejecutarlo
 
